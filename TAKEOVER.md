@@ -11,10 +11,10 @@ learns from his own prompts, shows an estimate in a small **Usage** box, and pub
 A side project, the **Claude Coin**, measures each Monday how much work a Claude Pro week buys.
 
 ## 2. Links
-- Repo (public): https://github.com/mickyy212/Duet- · branches `claude/project-thread-w7kn1k` (default) and `main`,
+- Repo (public): https://github.com/mickyy212/Claude-Logger · branches `claude/project-thread-w7kn1k` (default) and `main`,
   kept identical: push to both.
-- Site: https://mickyy212.github.io/Duet- (tabs: Claude Coin, How it works, Try it, Accuracy, Findings, Install).
-- Logger install/update (Tampermonkey): https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
+- Site: https://mickyy212.github.io/Claude-Logger (tabs: Claude Coin, How it works, Try it, Accuracy, Findings, Install).
+- Logger install/update (Tampermonkey): https://raw.githubusercontent.com/mickyy212/Claude-Logger/main/logger/duet-logger.user.js
 - Sister repo (reply time, not usage): https://github.com/mickyy212/Duet-ETA
 - Critical review that set today's direction: maude/review.md (visual: maude/index.html)
 

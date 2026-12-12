@@ -4,7 +4,7 @@ A Tampermonkey userscript that logs the cost of every prompt sent on claude.ai, 
 
 ## Install
 
-Easiest: tell Claude `From Repo: https://github.com/mickyy212/Duet- Recall Duet Script Logger Install` ([INSTALL.md](INSTALL.md)). By hand:
+Easiest: tell Claude `From Repo: https://github.com/mickyy212/Claude-Logger Recall Duet Script Logger Install` ([INSTALL.md](INSTALL.md)). By hand:
 
 1. Install Tampermonkey in Chrome, then turn on **Allow User Scripts** (Tampermonkey icon → Manage extension; Chrome 138+).
 2. Open `logger/duet-logger.user.js` on GitHub, click **Raw**: Tampermonkey offers to install it.
@@ -37,6 +37,8 @@ The estimate at send only has the prompt's words, which can't tell a one-line an
 **v0.5.2 fix:** on the real site the conversation data only fills in once the reply has ended, so v0.5.0/0.5.1 saw the first tool call only seconds before the end (export of 12 Dec 14:28: 60 of 63 s, 33/33, 65/67, 92/96, 15/15). The logger now also reads the reply's own stream as it arrives (it wraps the page's `fetch` and reads a copy of each completion response for `tool_use` blocks; the page reads the original untouched) and the page's tool rows, polled every 2 s, and takes the most tool calls any source shows. The row's tags say which source saw the tool call first (`livesrc=stream|page|data`); if real rows never say `stream`, claude.ai's stream differs from the guess and needs a look. Mock-page test: tool call seen at 4 s of a 15 s reply via the stream.
 
 **v0.5.3 fix:** on real claude.ai v0.5.2 never read the stream (export 12 Dec 14:45: livesrc=stream on 0 of 4 rows) and once called a light 0.1% turn a tool turn at 2 s. On a mock page that keeps its own copy of `fetch` at load, v0.5.2 shows exactly both faults. v0.5.3 installs the network hook at `document-start` (before the page's scripts), wraps `fetch` and `XMLHttpRequest`, notes `EventSource`/`WebSocket`, and reads any same-origin `text/event-stream` response, not only URLs named `/completion`. The page fallback no longer counts tooltips or plain text lines, only tool-row elements and buttons labelled like a tool step, and must see them on two polls in a row. Diagnostic tags (no text): `hook=ok|lost|off` (lost = the page's fetch was no longer ours at send), `net1..net4=<fetch|xhr|es|ws>-<METHOD>-<path with ids as X>-<sse|json|text|bin|none>`, and `sse_ev`, `sse_tool`, `sse_types`, `sse_blk` (what the stream parser saw). Mock test: tool call seen from the stream at 4 s of a 16 s reply; light turn with a tooltip stayed light.
+
+**v0.7.1:** the repo is now `mickyy212/Claude-Logger` (renamed from Duet-, 2026-12-12): update and download links point there. Nothing else changed.
 
 **v0.7.0 (ETA, silent):** the logger also times every reply (ETA = reply time). Nothing changes in the box; the turn CSV gets 18 `eta_*` columns at the end and the weekly CSV 4, kept apart from the usage/coin columns, with their own model (`eta/eta-model.js`, v2 priors fit on 125 logged turns), trust flag (`eta_ok`) and flags (`eta_flags`). See [eta/README.md](../eta/README.md). Old exports still import (padded). Mock test: clean, cut and no-stream turns flagged right; weekly ETA totals filled; box text identical to v0.6.3 apart from the version.
 

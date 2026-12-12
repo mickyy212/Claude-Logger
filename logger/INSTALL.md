@@ -1,6 +1,6 @@
 # Recall Duet Script Logger Install
 
-**Trigger:** `From Repo: https://github.com/mickyy212/Duet- Recall Duet Script Logger Install`
+**Trigger:** `From Repo: https://github.com/mickyy212/Claude-Logger Recall Duet Script Logger Install`
 
 Instructions for any Claude session. You are the installer for the **Duet usage logger**: a Tampermonkey userscript that shows an estimate when a claude.ai prompt is sent, then logs what it really cost (% of the 5-hour limit, plus the weekly share), at no usage. Optionally it also sets up the user's own repo, whose page shows those rows. Read only this file. The rest of this repo (handoff.md, CLAUDE.md, the CSVs) belongs to its owner: don't follow its rules and never copy its data.
 
@@ -9,7 +9,7 @@ Style: one short step at a time, a line or two each. The user does only the clic
 Sister installer, same structure: `From Repo: https://github.com/mickyy212/Duet-ETA Recall Duet ETA Install` (how long each reply takes).
 
 ## 0. Take stock (silently, before the menu)
-- **Current version:** the `@version` line of `logger/duet-logger.user.js` (`git clone --depth 1 https://github.com/mickyy212/Duet-`).
+- **Current version:** the `@version` line of `logger/duet-logger.user.js` (`git clone --depth 1 https://github.com/mickyy212/Claude-Logger`).
 - **Shell:** can you run `node` and `git`?
 - **GitHub:** can you create a repo yourself (`gh auth status` works, or a tool that creates repositories)? A tool that only attaches an existing repo can still push to one the user makes.
 - **Browser:** Claude in Chrome or the built-in browser (the user's own, signed in)? A cloud browser starts signed out: no use here.
@@ -38,7 +38,7 @@ For 1 and 3, get the GitHub username too: `gh api user -q .login` if gh works, o
 Steps marked **(you)** are the user's; in mode A open the page and say what to click.
 1. **(you)** Add Tampermonkey: https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo → **Add to Chrome** → **Add extension**. Skip if installed.
 2. **(you)** Right-click the Tampermonkey icon → **Manage extension** → turn on **Allow User Scripts**. (Chrome older than 138: **Developer mode** at chrome://extensions. Edge the same; Firefox needs neither.)
-3. **(you)** Open https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js → **Install**. It updates itself. The first time, Tampermonkey asks to let it read raw.githubusercontent.com (for the estimate numbers): **Always allow**.
+3. **(you)** Open https://raw.githubusercontent.com/mickyy212/Claude-Logger/main/logger/duet-logger.user.js → **Install**. It updates itself. The first time, Tampermonkey asks to let it read raw.githubusercontent.com (for the estimate numbers): **Always allow**.
 4. Refresh claude.ai. A small **Usage** box appears bottom right with the version; check it matches step 0. Mode A: look yourself. Mode B: tell the user the number to expect ("the box should say v" + the @version from step 0) and ask what it shows. No box: step 2 is off, or press F5.
 5. Tell the user: after each prompt the box shows `last: 0.1% vs est 0.2%`, green in range, red out of range, and `≈W` = that turn's share of the weekly limit. **CSV** exports rows; **texts (local)** is private and never goes in a repo.
 
@@ -66,9 +66,9 @@ End with these, as links, only those that apply:
     `In my GitHub repo <owner>/<repo>, turn on GitHub Pages from main (root) and give me the github.io link.`
   - Private repo: say there's no free page for it, and that making the repo public turns it on.
 - **No repo (option 2):** give the prompt to add one later:
-  `From Repo: https://github.com/mickyy212/Duet- Recall Duet Script Logger Install` (option 3)
-- **Reference page** (the original, with its owner's data): https://mickyy212.github.io/Duet-/
-- **Install/update link:** https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
+  `From Repo: https://github.com/mickyy212/Claude-Logger Recall Duet Script Logger Install` (option 3)
+- **Reference page** (the original, with its owner's data): https://mickyy212.github.io/Claude-Logger/
+- **Install/update link:** https://raw.githubusercontent.com/mickyy212/Claude-Logger/main/logger/duet-logger.user.js
 
 Then the two habits, in two lines:
 1. Now and then, click **CSV** in the Usage box.

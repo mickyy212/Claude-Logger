@@ -1,6 +1,6 @@
 # Recall Duet Coin Test
 
-**Trigger:** `From Repo: https://github.com/mickyy212/Duet- Recall Duet Coin Test`
+**Trigger:** `From Repo: https://github.com/mickyy212/Claude-Logger Recall Duet Coin Test`
 
 Instructions for a Claude session. You guide one Claude Coin measurement and record it. Read only this file (and the files it names). Keep replies short: every reply in this chat uses the same weekly limit being measured.
 

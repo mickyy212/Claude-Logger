@@ -1,7 +1,7 @@
 # Duet usage log
 
 Duet measures how much of a Claude limit each claude.ai prompt uses (% of the 5-hour window), learns from those
-measurements, and shows an estimate before and during each reply. Site: https://mickyy212.github.io/Duet-
+measurements, and shows an estimate before and during each reply. Site: https://mickyy212.github.io/Claude-Logger
 
 **Picking up this project (new Claude account)?** Start with [TAKEOVER.md](TAKEOVER.md), then [handoff.md](handoff.md).
 
@@ -9,7 +9,7 @@ measurements, and shows an estimate before and during each reply. Site: https://
 data); site and scoring count only trusted measurements (22 of 73 so far); the before-send estimate does not yet
 beat "always guess the median" (see browser-calibration/scorecard.json and maude/review.md).
 
-**Install the Duet usage logger for yourself:** tell any Claude session `From Repo: https://github.com/mickyy212/Duet- Recall Duet Script Logger Install` (see [logger/INSTALL.md](logger/INSTALL.md)). It sets up the logger and your own blank usage repo.
+**Install the Duet usage logger for yourself:** tell any Claude session `From Repo: https://github.com/mickyy212/Claude-Logger Recall Duet Script Logger Install` (see [logger/INSTALL.md](logger/INSTALL.md)). It sets up the logger and your own blank usage repo.
 
 **ETA tracker (sister repo):** [mickyy212/Duet-ETA](https://github.com/mickyy212/Duet-ETA): how long each reply takes, ETA vs real time; live page https://mickyy212.github.io/Duet-ETA/.
 

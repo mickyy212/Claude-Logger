@@ -17,21 +17,21 @@ const toUsage = s => s.split('browser-calibration').join('usage');
 
 const ver = (read('logger/duet-logger.user.js').match(/@version\s+(\S+)/) || [])[1] || '?';
 let commit = '?'; try { commit = execSync('git rev-parse --short HEAD', { cwd: ROOT, encoding: 'utf8' }).trim(); } catch {}
-const RAW = 'https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js';
+const RAW = 'https://raw.githubusercontent.com/mickyy212/Claude-Logger/main/logger/duet-logger.user.js';
 
 put('logger/import.js', toUsage(read('logger/import.js')));
 put('logger/score.js', toUsage(read('logger/score.js')));
 put('logger/tokens.js', toUsage(read('logger/tokens.js')));
-put('logger/README.md', toUsage(read('logger/README.md')).split('](INSTALL.md)').join('](https://github.com/mickyy212/Duet-/blob/main/logger/INSTALL.md)'));
+put('logger/README.md', toUsage(read('logger/README.md')).split('](INSTALL.md)').join('](https://github.com/mickyy212/Claude-Logger/blob/main/logger/INSTALL.md)'));
 put('meter/predict.js', read('meter/predict.js'));
 put('usage/.gitkeep', '');
 put('index.html', read('logger/kit-page.html'));
 put('.gitignore', '# prompt texts from the logger are PRIVATE: never commit them\nduet-texts-PRIVATE-*.json\n*.PRIVATE.json\nnode_modules/\n');
-put('KIT.txt', `Built from github.com/mickyy212/Duet- at ${commit}, logger v${ver}, ${new Date().toISOString().slice(0, 10)}.\n`);
+put('KIT.txt', `Built from github.com/mickyy212/Claude-Logger at ${commit}, logger v${ver}, ${new Date().toISOString().slice(0, 10)}.\n`);
 put('README.md', `# My Claude usage log
 
 Cost of each prompt I send on claude.ai (% of the 5-hour limit), logged by the Duet logger.
-Kit from [mickyy212/Duet-](https://github.com/mickyy212/Duet-) (see KIT.txt). Starts empty: every row here is mine.
+Kit from [mickyy212/Claude-Logger](https://github.com/mickyy212/Claude-Logger) (see KIT.txt). Starts empty: every row here is mine.
 
 **My page:** \`https://<owner>.github.io/<repo>/\` (GitHub Pages from \`main\`, root). It reads \`usage/logger.csv\` live: estimate vs real cost per turn, cost by kind, the 5h→weekly rate.
 
@@ -64,6 +64,6 @@ The page is \`https://<owner>.github.io/<repo>/\` (owner and repo from \`git rem
 ## Rules
 - Never commit a \`duet-texts-PRIVATE-*.json\` file or any prompt text.
 - Public or private is the user's choice: the page needs public (free Pages); rows hold numbers and fixed keywords only.
-- Logger problems or a newer version: say \`From Repo: https://github.com/mickyy212/Duet- Recall Duet Script Logger Install\` (option 4).
+- Logger problems or a newer version: say \`From Repo: https://github.com/mickyy212/Claude-Logger Recall Duet Script Logger Install\` (option 4).
 `);
 console.log(`kit written to ${OUT} (logger v${ver}, Duet ${commit}), no data rows.`);

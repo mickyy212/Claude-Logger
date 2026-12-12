@@ -1,9 +1,9 @@
 // ==UserScript==
 // @name         Duet usage logger
 // @namespace    duet
-// @version      0.7.0
-// @updateURL    https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
-// @downloadURL  https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
+// @version      0.7.1
+// @updateURL    https://raw.githubusercontent.com/mickyy212/Claude-Logger/main/logger/duet-logger.user.js
+// @downloadURL  https://raw.githubusercontent.com/mickyy212/Claude-Logger/main/logger/duet-logger.user.js
 // @description  Logs the cost of every claude.ai prompt (5h and weekly usage before/after, chat size, pause, steps, reply size) and every weekly tick. No Claude steps, no usage.
 // @match        https://claude.ai/*
 // @run-at       document-start
@@ -288,7 +288,7 @@
     return t.filter(Boolean);
   }
   const main = () => {
-  const V = '0.7.0';
+  const V = '0.7.1';
   const START_CTX_K = 38;          // fixed start of a chat (system prompt + tools), see the plan
   const IDLE_POLL_MS = 60_000;     // idle reading, to spot usage from other devices
   // v0.6.3: claude.ai's usage figure lags, so a turn's last +0.1–0.2 often lands after its 12 s after-reading. v0.6.2
