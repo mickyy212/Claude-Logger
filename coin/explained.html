@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the Claude Coin works</title>
+<meta name="claude:search" content="A simple illustrated explainer of the Claude Coin from the Duet Usage project: one fixed task, repeated 15 times, measured against the weekly usage limit. Shows the coin, the steps, why it is weekly not hourly, and what a change would look like. Like an infographic or one-page visual guide.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--mute:light-dark(#55606b,#a3adb7);--line:light-dark(#e3e7eb,#27303a);--gold:#ffd84a;--gold2:#e8b10e;--slate:light-dark(#f3f5f7,#182029);--up:#d6452f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-weight:800;line-height:1.05;margin:0}h2{font-size:clamp(24px,4vw,34px);margin-bottom:10px}
+p{margin:0}.w{max-width:1100px;margin:auto;padding:0 20px}.mute{color:var(--mute)}
+section{padding:48px 0;border-top:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:center;padding:40px 0 48px}
+.hero h1{font-size:clamp(34px,5.5vw,52px)}
+.coin{width:min(340px,80vw);aspect-ratio:1;margin:auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,var(--gold) 45%,var(--gold2));box-shadow:inset 0 0 0 14px #f5c51f,inset 0 0 0 18px #c99300,0 18px 40px rgba(201,147,0,.35);display:grid;place-content:center;text-align:center;color:#3a2a00}
+.coin b{font-size:clamp(44px,8vw,64px);line-height:1}.coin span{font-size:15px;font-weight:600}
+.big{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+.big div{background:var(--gold);color:#101418;border-radius:10px;padding:12px 16px}
+.big b{display:block;font-size:28px;line-height:1.1}.big span{font-size:14px}
+@media(max-width:720px){.hero{grid-template-columns:1fr}}
+</style>
+<div class="w hero">
+  <div>
+    <h1>One Claude Coin is about 0.1% of a Claude Pro week</h1>
+    <p class="mute" style="margin-top:14px">A coin is one fixed task, done exactly the same way every time. Measuring how much of the <b>weekly</b> limit it uses shows how much work a week really buys, and whether that changes over time.</p>
+    <div class="big">
+      <div><b>0.098%</b><span>of a week per coin</span></div>
+      <div><b>1,021</b><span>coins per week (±7.8%)</span></div>
+    </div>
+    <p class="mute" style="margin-top:10px;font-size:14px">First measurement, 12 Dec 2026 · Claude Pro · Opus 5.5 Medium · 15 repeats</p>
+  </div>
+  <div class="coin" role="img" aria-label="A gold coin reading 1 coin equals 1 fixed task"><b>1 coin</b><span>= 1 fixed task</span></div>
+</div>
+
+<style>
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:20px}
+.st{background:var(--slate);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.st .n{width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-content:center;font-weight:800}
+.st h3{margin:0;font-size:18px}.st p{font-size:15px}
+.prompt{font-size:13px;background:var(--bg);border:1px dashed var(--line);border-radius:8px;padding:8px}
+.minis{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.minis i{aspect-ratio:1;border-radius:50%;background:var(--gold);box-shadow:inset 0 0 0 3px var(--gold2)}
+.meter{height:22px;border-radius:6px;background:var(--bg);border:1px solid var(--line);position:relative;overflow:hidden}
+.meter .a{position:absolute;inset:0 auto 0 0;width:90.4%;background:#9aa6b2}
+.meter .b{position:absolute;top:0;bottom:0;left:90.4%;width:1.8%;background:var(--up)}
+.eq{font-size:22px;font-weight:800;text-align:center;background:var(--gold);color:#101418;border-radius:8px;padding:10px}
+@media(max-width:900px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.steps{grid-template-columns:1fr}}
+</style>
+<section><div class="w">
+  <h2>How one coin is measured</h2>
+  <p class="mute">One task is too small to show on the weekly meter, which moves in 0.1% steps, so it is done 15 times and the total is split.</p>
+  <div class="steps">
+    <div class="st"><div class="n">1</div><h3>Same task</h3><p>A new chat, Opus 5.5, this exact prompt:</p><div class="prompt">Write the whole numbers from 1 to 400 in English words, one per line.</div></div>
+    <div class="st"><div class="n">2</div><h3>Do it 15 times</h3><p>Each in a fresh chat, with nothing else using Claude.</p><div class="minis" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+    <div class="st"><div class="n">3</div><h3>Read the weekly meter</h3><p>Weekly usage rose from 90.4% to 92.2%. The 15 tasks' share of that rise was 1.47%.</p><div class="meter" role="img" aria-label="Weekly meter at 90.4 percent with a red 1.8 point rise"><div class="a"></div><div class="b"></div></div></div>
+    <div class="st"><div class="n">4</div><h3>Divide</h3><p>Split the rise across the 15 tasks, then see how many fit in a week.</p><div class="eq">1.47% ÷ 15 = 0.098%</div><div class="eq">100% ÷ 0.098% ≈ 1,021</div></div>
+  </div>
+</div></section>
+
+<style>
+.vs{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;margin-top:20px}
+.card{border-radius:12px;padding:22px;display:flex;flex-direction:column;gap:8px}
+.card.yes{background:var(--gold);color:#101418}.card.no{background:var(--slate)}
+.card b.t{font-size:30px;line-height:1.1}
+@media(max-width:640px){.vs{grid-template-columns:1fr}}
+</style>
+<section><div class="w">
+  <h2>It is measured in weekly usage</h2>
+  <p class="mute">Not hourly. The coin's value is always a share of the 7-day limit.</p>
+  <div class="vs">
+    <div class="card yes"><b class="t">Weekly ✓</b><p>The answer is “what share of a Claude Pro week does one coin use”. It is tested once a week, every Monday (ET).</p></div>
+    <div class="card no"><b class="t">5-hour window</b><p>Only a helper: the finer 5-hour readings are used to split the weekly rise fairly between the coin tasks and the steps around them.</p></div>
+  </div>
+</div></section>
+
+<style>
+.bars{display:flex;flex-direction:column;gap:14px;margin-top:20px}
+.row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:center}
+.bar{height:40px;border-radius:8px;display:flex;align-items:center;padding:0 12px;font-weight:800;color:#101418;white-space:nowrap}
+@media(max-width:480px){.row{grid-template-columns:1fr;gap:4px}}
+</style>
+<section><div class="w">
+  <h2>Why it matters: the meter can't show a smaller week</h2>
+  <p class="mute">The usage meter always runs to 100%. If the same coin starts costing more, a full week simply holds fewer coins.</p>
+  <div class="bars">
+    <div class="row"><span>Coin costs 0.10%</span><div class="bar" style="width:100%;background:var(--gold)">1,000 coins a week</div></div>
+    <div class="row"><span>Coin costs 0.11%</span><div class="bar" style="width:91%;background:#f2a38f">≈ 910 coins, about 10% less work</div></div>
+  </div>
+  <p class="mute" style="margin-top:8px;font-size:14px">Illustration with round numbers, as on the Duet site.</p>
+</div></section>
+
+<style>
+.wk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:20px}
+.wk div{border:2px dashed var(--line);border-radius:12px;padding:14px;text-align:center}
+.wk div.done{border:2px solid var(--gold2);background:var(--gold);color:#101418}
+.wk b{display:block;font-size:20px}
+@media(max-width:560px){.wk{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section><div class="w">
+  <h2>The baseline needs 4 Mondays</h2>
+  <p class="mute">The normal level is the average of the first 4 weekly results. A week-on-week change counts as real only if it is bigger than about twice the combined error of the two weeks.</p>
+  <div class="wk">
+    <div class="done"><b>1,021</b>Week 1 · 12 Dec</div>
+    <div><b>?</b>Week 2 · Mon 14 Dec</div>
+    <div><b>?</b>Week 3 · Mon 21 Dec</div>
+    <div><b>?</b>Week 4 · Mon 28 Dec</div>
+  </div>
+  <p class="mute" style="margin-top:22px;font-size:14px">Source: coin/TEST.md and coin/coin.csv in the Duet- repo; <a href="../#coin">back to the Claude Coin tab</a>.</p>
+</div></section>
+
+</body>
+</html>
