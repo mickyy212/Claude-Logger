@@ -1,5 +1,5 @@
 # Duet usage meter — handoff (one page)
-Updated 2026-12-12 14:50 ET (account B). **New account taking over? Read TAKEOVER.md first.** Keep this file to about one page: every session reads it first. Full history, old
+Updated 2026-12-12 15:05 ET (account B). **New account taking over? Read TAKEOVER.md first.** Keep this file to about one page: every session reads it first. Full history, old
 rules and every past measurement are in `handoff-archive.md`; open it only for a specific detail.
 
 ## STANDING RULES
@@ -69,6 +69,11 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
   from v0.5.0/0.5.1 are end-of-reply only: grade them apart (score.js doesn't yet). Built-in browser can't run JS on
   claude.ai, so the real stream format is unverified.
 
+- **Logger v0.5.3 (15:05, mock-tested only):** hook at document-start, fetch + XHR, any same-origin event-stream;
+  page fallback ignores tooltips/text lines and needs two polls; tags hook=, net1..4=, sse_*. On a mock page that
+  keeps its own fetch, v0.5.2 reproduced both real faults and v0.5.3 fixed them (tool seen at 4 s of 16 s).
+  **Next export: read the tags** — livesrc=stream? if not, net1..4 name the real reply request, hook=lost means
+  the page replaced fetch, sse_ev=0 means the stream format differs.
 - **Export 14:45 (v0.5.2 first real rows, 4 of them):** the stream reader **never fired on real claude.ai**:
   livesrc=page on 3 rows, data on 1, stream on 0. The page fallback did fire early once (egjytx: tool at 9 s of a
   38 s reply), halfway once (30/61 s), and gave a **false "tool turn" at 2 s on a light 0.1% turn** (5p1s8a t5).
@@ -78,16 +83,17 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
   NEW 7.13); LIVE (during reply) 4 rows, 2.18 but too few. **Scorecard now on the site** (Accuracy tab).
 
 ## NEXT
-1. **Fix the live estimate's source** (logger v0.5.3): record which requests the fetch wrapper sees on claude.ai
-   (path + content-type only, no text) so the stream can be found; don't call "tool" from page rows without a real
-   tool call. Needs a short test with Joey or Claude in Chrome on claude.ai.
-2. Joey: keep using Claude normally (tool turns too), export. Import; run tokens.js; check livesrc and live_s.
+1. **Joey: check the box says v0.5.3**, send a few prompts (one light, one that runs tools), export. Import, then read
+   the tags (see v0.5.3 above). If livesrc=stream with live_s well under secs, the live estimate works.
+2. If not: use net1..4 / hook / sse_* to target the real request and fix in v0.5.4.
 3. Find why tool turns show tiny tok_new_k (conversation JSON with render_all_tools=true) and fix turnTokens.
-4. Score the live estimate once 20+ trusted rows have it (v0.5.2+ rows only).
-5. Freeze the logger for a ~2-week data window after the v0.5.3 fix (Maude fix 3); tag Duet-building chats `meta=1`.
+4. Score the live estimate once 20+ trusted rows have it (v0.5.3+ rows only; older live rows are end-of-reply or
+   page-only).
+5. Once the live estimate works: freeze the logger ~2 weeks (Maude fix 3); tag Duet-building chats `meta=1`.
 
 ## CHANGELOG
 Newest first. Keep the last ~10 lines here; move older ones to the top of the CHANGELOG in handoff-archive.md.
+- [Claude web session, account B] 2026-12-12 15:05 — LOGGER v0.5.3, LIVE ESTIMATE SOURCE FIX: network hook moved to document-start; wraps fetch + XMLHttpRequest, notes EventSource/WebSocket; reads any same-origin event-stream; page fallback ignores tooltips and text lines, needs two polls; diagnostic tags hook=, net1..4=, sse_ev/tool/types/blk (no text; import.js accepts them). Mock page (keeps its own fetch): v0.5.2 reproduced both real faults (no stream; light turn called tool at 2 s); v0.5.3 saw the tool from the stream at 4 s of 16 s and kept the light turn light. Files touched: logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 14:50 — EXPORT + SCORECARD ON SITE: +7 turn rows (125), +11 weekly ticks (106); 54 trusted, median still best (6.65 vs NEW 7.13), LIVE during reply 4 rows. First real v0.5.2 rows: livesrc=stream never seen (page 3, data 1), one false tool call on a light turn. tokens.js: 5 rows, r=−0.56. Accuracy tab now shows the scorecard (plain names, verdict vs best simple guess, 20-row minimum); score.js writes `made` time. Files touched: browser-calibration/*, logger/score.js, index.html, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 14:46 — CLOSING NOW RULE: Joey's "Closing Now" = push everything, update handoff, move chat-only reminders into scheduled tasks, give the next-chat prompt (CLAUDE.md, handoff, TAKEOVER). Monday coin check moved from an in-chat reminder to standalone task trig_01Bx3XiEFo7MYC6LUbYjSgWa. Files touched: CLAUDE.md, TAKEOVER.md, handoff.md.
 - [Claude web session, account B] 2026-12-12 14:42 — ACCOUNT TAGS AT IMPORT: browser-calibration/accounts.json (a until 2026-12-12 19:27 UTC, then b; both Pro); import.js adds acct=/plan= to new rows unless the box set acct=. Monday 16:15 ET coin check rescheduled (linking Joey's computer cancelled the first). Files touched: browser-calibration/accounts.json, logger/import.js, TAKEOVER.md, handoff.md.
@@ -97,4 +103,3 @@ Newest first. Keep the last ~10 lines here; move older ones to the top of the CH
 - [Claude web session] 2026-12-12 14:35 — SITE BLANK FIX: browsers paired the new index.html with a cached old usage-model.js (no trusted()), so the measurements failed to draw. Script tag now versioned (?v=), page falls back if the model is old; CLAUDE.md rule to bump ?v=. Files touched: index.html, CLAUDE.md, handoff.md.
 - [Claude web session] 2026-12-12 14:30 — SITE: headline accuracy now tests each prompt against other chats only (as score.js), so it can't learn from the same conversation; gauge 68% → 50% on the 22 trusted prompts (starting estimates alone: 27%). Files touched: index.html, handoff.md.
 - [Claude web session] 2026-12-12 14:25 — TRUSTED DATA ONLY (Joey: show only data we're confident of; don't change logged data): UsageModel.trusted/whyNot (v0.1.2+, src=api, other_usage=0, no part=1, plus usable); site, box learning (logger v0.5.1) and score.js use it; site says what was left out and why, links the raw data. logger.csv untouched. Now 22 of 73 rows from 4 chats; NEW 64% in range (chat-held-out), median baseline still better (3.16 vs 4.87). Files touched: logger/usage-model.js, logger/duet-logger.user.js, logger/score.js, index.html, browser-calibration/logger-scored.csv, logger-fit.json, scorecard.json, handoff.md.
-- [Claude web session] 2026-12-12 14:10 — LOGGER v0.5.0, LIVE ESTIMATE: live polling of the conversation data during a reply, light/tool-turn bands (UsageModel.live, synced), live_* columns, box line; import.js accepts v0.4.0 files; score.js grades LIVE (during reply). Mock-page test: send est 0.6 missed, live switched to tool turn 1.1 at 7 s, real 1.6. Files touched: logger/duet-logger.user.js, logger/usage-model.js, logger/import.js, logger/score.js, logger/README.md, handoff.md.

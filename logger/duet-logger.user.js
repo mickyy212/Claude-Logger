@@ -1,12 +1,12 @@
 // ==UserScript==
 // @name         Duet usage logger
 // @namespace    duet
-// @version      0.5.2
+// @version      0.5.3
 // @updateURL    https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @downloadURL  https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @description  Logs the cost of every claude.ai prompt (5h and weekly usage before/after, chat size, pause, steps, reply size) and every weekly tick. No Claude steps, no usage.
 // @match        https://claude.ai/*
-// @run-at       document-idle
+// @run-at       document-start
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @grant        GM_download
@@ -21,7 +21,118 @@
 
 (() => {
   'use strict';
-  const V = '0.5.2';
+  // ---------- v0.5.3: network hook, installed at document-start ----------
+  // v0.5.2 wrapped fetch at document-idle and read only URLs named /completion: on real claude.ai it never saw a
+  // stream (export 12 Dec 14:45: livesrc=stream on 0 of 4 rows). Likely the page had already kept its own copy of
+  // fetch, or the reply comes another way. Now: the hook runs before the page's scripts, wraps fetch AND
+  // XMLHttpRequest (and notes EventSource/WebSocket), and reads ANY same-origin text/event-stream response.
+  // Diagnostics go into the row's tags, with no text: request paths with every id or odd segment replaced by X
+  // (net1..net4), whether the page's fetch was still ours at send (hook=), and what the stream parser saw (sse_*).
+  const stream = { t0: 0, tools: 0, outChars: 0, done: true, seen: 0, ev: 0, types: new Set(), blk: new Set() };
+  const netLog = [];  // { t, how, m, path, ct }
+  let hookState = 'off', hookedFetch = null;
+  const W = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
+  const safePath = url => {
+    try {
+      const u = new URL(url, location.href);
+      if (u.host !== location.host) return 'ext';
+      return u.pathname.split('/').filter(Boolean).map(g => /^[a-z_]{1,30}$/.test(g) ? g : 'X').join('.').slice(0, 120) || 'root';
+    } catch { return 'bad'; }
+  };
+  const ctKind = ct => !ct ? 'none' : /event-stream/i.test(ct) ? 'sse' : /json/i.test(ct) ? 'json' : /^text\//i.test(ct) ? 'text' : 'bin';
+  const note = (how, m, url, ct) => { netLog.push({ t: Date.now(), how, m: (m || 'GET').toUpperCase(), path: safePath(url), ct }); if (netLog.length > 400) netLog.splice(0, 100); };
+  const word = x => String(x || '').toLowerCase().replace(/[^a-z_]/g, '').slice(0, 30);
+  function sseLine(line) {
+    line = line.trim(); if (!line.startsWith('data:')) return;
+    let ev; try { ev = JSON.parse(line.slice(5)); } catch { return; }
+    stream.ev++; if (ev && ev.type && stream.types.size < 12) stream.types.add(word(ev.type));
+    const cb = ev && ev.content_block;
+    if (cb && cb.type && stream.blk.size < 12) stream.blk.add(word(cb.type));
+    if (ev.type === 'content_block_start' && cb && /tool_use$/.test(cb.type || '')) { stream.tools++; stream.seen++; }
+    else if (ev.type === 'content_block_delta' && ev.delta) stream.outChars += (ev.delta.text || ev.delta.thinking || ev.delta.partial_json || '').length;
+  }
+  const startStream = () => Object.assign(stream, { t0: Date.now(), tools: 0, outChars: 0, done: false, ev: 0, types: new Set(), blk: new Set() });
+  async function readStream(r) {
+    try {
+      const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
+      for (;;) {
+        const { value, done } = await rd.read(); if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i; while ((i = buf.indexOf('\n')) >= 0) { sseLine(buf.slice(0, i)); buf = buf.slice(i + 1); }
+      }
+    } catch { } finally { stream.done = true; }
+  }
+  try {
+    const orig = W.fetch;
+    if (orig && !orig.__duet) {
+      const wrapped = function (input, init) {
+        const p = orig.apply(this, arguments);
+        try {
+          const url = typeof input === 'string' ? input : (input && input.url) || String(input || '');
+          const m = (init && init.method) || (input && input.method) || 'GET';
+          p.then(r => {
+            try {
+              const ct = ctKind(r && r.headers && r.headers.get('content-type'));
+              note('fetch', m, url, ct);
+              if (ct === 'sse' && r.ok && r.body && safePath(url) !== 'ext') { startStream(); readStream(r.clone()); }
+            } catch { }
+          }).catch(() => { });
+        } catch { }
+        return p;
+      };
+      wrapped.__duet = true; W.fetch = wrapped; hookedFetch = wrapped; hookState = 'ok';
+    }
+  } catch (e) { console.warn('[Duet] fetch hook off', e); }
+  try {
+    const X = W.XMLHttpRequest && W.XMLHttpRequest.prototype;
+    if (X && !X.__duet) {
+      const open = X.open, send = X.send;
+      X.open = function (m, url) { this.__duetM = m; this.__duetU = String(url || ''); return open.apply(this, arguments); };
+      X.send = function () {
+        try {
+          const x = this; let seenLen = 0, isSse = false, noted = false, buf = '';
+          x.addEventListener('readystatechange', () => {
+            try {
+              if (x.readyState >= 2 && !noted) {
+                noted = true; const ct = ctKind(x.getResponseHeader('content-type')); note('xhr', x.__duetM, x.__duetU, ct);
+                isSse = ct === 'sse' && safePath(x.__duetU) !== 'ext'; if (isSse) startStream();
+              }
+              if (isSse && x.readyState >= 3 && typeof x.responseText === 'string') {
+                buf += x.responseText.slice(seenLen); seenLen = x.responseText.length;
+                let i; while ((i = buf.indexOf('\n')) >= 0) { sseLine(buf.slice(0, i)); buf = buf.slice(i + 1); }
+                if (x.readyState === 4) stream.done = true;
+              }
+            } catch { }
+          });
+        } catch { }
+        return send.apply(this, arguments);
+      };
+      X.__duet = true;
+    }
+  } catch (e) { console.warn('[Duet] xhr hook off', e); }
+  for (const [name, how] of [['EventSource', 'es'], ['WebSocket', 'ws']]) {
+    try {
+      const C = W[name]; if (!C || C.__duet) continue;
+      const P = new Proxy(C, { construct(T, args) { try { note(how, 'GET', String(args[0] || ''), how); } catch { } return Reflect.construct(T, args); } });
+      P.__duet = true; W[name] = P;
+    } catch { }
+  }
+  // tags for one turn: requests seen since t0 that could carry a reply (not plain GETs of json), at most 4
+  function netTags(t0) {
+    const fetchNow = (() => { try { return W.fetch; } catch { return null; } })();
+    const hook = hookState === 'ok' && fetchNow !== hookedFetch ? 'lost' : hookState;
+    const seen = [], keys = new Set();
+    const pri = e => e.ct === 'sse' ? 0 : e.how === 'ws' || e.how === 'es' ? 1 : e.m !== 'GET' ? 2 : 3;
+    for (const e of netLog.filter(e => e.t >= t0 - 1500 && e.path !== 'ext' && pri(e) < 3).sort((a, b) => pri(a) - pri(b))) {
+      const k = `${e.how}-${e.m}-${e.path}-${e.ct}`; if (keys.has(k)) continue; keys.add(k); seen.push(k); if (seen.length >= 4) break;
+    }
+    const t = [`hook=${hook}`, ...seen.map((k, i) => `net${i + 1}=${k}`)];
+    if (stream.t0 >= t0 - 1500) t.push(`sse_ev=${stream.ev}`, `sse_tool=${stream.tools}`, stream.types.size ? `sse_types=${[...stream.types].join('.')}` : '', stream.blk.size ? `sse_blk=${[...stream.blk].join('.')}` : '');
+    return t.filter(Boolean);
+  }
+
+  const main = () => {
+  const V = '0.5.3';
   const START_CTX_K = 38;          // fixed start of a chat (system prompt + tools), see the plan
   const IDLE_POLL_MS = 60_000;     // idle reading, to spot usage from other devices
   const AFTER_WAITS = [3_000, 12_000];
@@ -150,12 +261,21 @@
   // at = index of this turn's reply (replies before the send = n0); -1 = newest
   function lastReply(at = -1) { const all = replies(); return (at < 0 ? all[all.length - 1] : all[at]) || null; }
   const TOOL_LINE = /^(used|ran|read|searched|fetched|created|edited|wrote|viewed|loaded|called|navigat|clicked|took|opened|published|copied|listed)\b/i;
+  const TOOL_EL = '[data-testid*="tool" i]:not([data-testid*="tooltip" i])';
+  // v0.5.3: for the live estimate, only tool-row elements and buttons whose label reads like a tool step count; the
+  // plain-text line match (kept for steps_est) called a light 0.1% turn a tool turn at 2 s (export 14:45, 5p1s8a t5).
+  function pageTools(at) {
+    const el = lastReply(at); if (!el) return 1;
+    const els = el.querySelectorAll(TOOL_EL).length;
+    const btn = [...el.querySelectorAll('button, summary, [role="button"]')].filter(b => { const t = (b.innerText || '').trim().split('\n')[0]; return t.length < 120 && TOOL_LINE.test(t); }).length;
+    return Math.max(els, btn) + 1;
+  }
   const replyStats = () => replyStatsAt(-1);
   function replyStatsAt(at) {
     const el = lastReply(at); if (!el) return { chars: 0, steps: '', artifact: 0 };
     const lines = el.innerText.split('\n').map(s => s.trim()).filter(Boolean);
     const toolLines = lines.filter(l => l.length < 120 && TOOL_LINE.test(l)).length;
-    const toolEls = el.querySelectorAll('[data-testid*="tool" i]').length;
+    const toolEls = el.querySelectorAll(TOOL_EL).length;  // v0.5.3: tooltips no longer count as tool rows
     const artifact = el.querySelector('a[href*="/artifact/"], iframe, [data-testid*="artifact" i]') ? 1 : 0;
     return { chars: el.innerText.length, steps: Math.max(toolLines, toolEls) + 1, artifact };
   }
@@ -178,40 +298,7 @@
   // reply's own stream is read as it arrives: the page's fetch is wrapped and a copy (clone) of each completion
   // response is read for content_block_start events of tool_use / server_tool_use type. The page reads the original
   // untouched. If claude.ai changes the stream, the page's tool rows (replyStatsAt) and the data are the backups.
-  const stream = { t0: 0, tools: 0, outChars: 0, done: true, seen: 0 };
-  try {
-    const W = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window, orig = W.fetch;
-    if (orig && !orig.__duet) {
-      const wrapped = function (input, init) {
-        const p = orig.apply(this, arguments);
-        try {
-          const url = typeof input === 'string' ? input : (input && input.url) || '';
-          if (/\/(retry_)?completion\b/.test(url)) {
-            Object.assign(stream, { t0: Date.now(), tools: 0, outChars: 0, done: false });
-            p.then(r => { if (r && r.ok && r.body) readStream(r.clone()); else stream.done = true; }).catch(() => { stream.done = true; });
-          }
-        } catch { }
-        return p;
-      };
-      wrapped.__duet = true; W.fetch = wrapped;
-    }
-  } catch (e) { console.warn('[Duet] stream hook off', e); }
-  async function readStream(r) {
-    try {
-      const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
-      for (;;) {
-        const { value, done } = await rd.read(); if (done) break;
-        buf += dec.decode(value, { stream: true });
-        let i; while ((i = buf.indexOf('\n')) >= 0) {
-          const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
-          if (!line.startsWith('data:')) continue;
-          let ev; try { ev = JSON.parse(line.slice(5)); } catch { continue; }
-          if (ev.type === 'content_block_start' && ev.content_block && /tool_use$/.test(ev.content_block.type || '')) { stream.tools++; stream.seen++; }
-          else if (ev.type === 'content_block_delta' && ev.delta) stream.outChars += (ev.delta.text || ev.delta.thinking || ev.delta.partial_json || '').length;
-        }
-      }
-    } catch { } finally { stream.done = true; }
-  }
+  // v0.5.3: the stream hook now lives at the top of the script (document-start), see netHook.
   async function convPath() {
     const id = chatId(); if (id === 'new') return null;
     const o = await getOrg();
@@ -478,7 +565,7 @@
     // v0.5.2: tool calls so far = the most of three sources: the reply stream (live), the page's tool rows, and the
     // conversation data (only fills in at the end). Polled every 2 s (data fetch every 4 s). Tag livesrc= says which
     // source first showed the tool call, so the next export tells whether the stream hook works on the real site.
-    let dataPoll = 0, lastData = null;
+    let dataPoll = 0, lastData = null, prevKD = 1;
     const liveTick = () => {
       if (liveBusy || Date.now() - livePoll < 2000 || Date.now() - started < 1500) return;
       livePoll = Date.now(); liveBusy = true;
@@ -487,7 +574,7 @@
         if (wantData && ls) lastData = ls;
         if (!busy) return;
         const kS = stream.t0 >= t0 - 1000 ? stream.tools + 1 : 1;
-        const kD = replies().length > n0 ? (+replyStatsAt(n0).steps || 1) : 1;
+        const kDnow = replies().length > n0 ? pageTools(n0) : 1, kD = Math.min(kDnow, prevKD); prevKD = kDnow;  // v0.5.3: page must agree twice
         const kA = ls ? ls.k : 1, k = Math.max(kS, kD, kA);
         if (!ls && k === 1 && !(stream.t0 >= t0 - 1000)) return;  // nothing to go on yet
         const tr = tokRate(), L = UsageModel.live(k, rows(), tr && ls ? ls.wtok_k * tr.r : null);
@@ -541,7 +628,7 @@
       late_delta: early && after ? +(after.pct - early.pct).toFixed(2) : '',
       secs, steps_est: cs ? cs.steps : rs.steps, reply_chars: cs ? cs.chars : rs.chars, artifact: rs.artifact, attachments: attach,
       ...feats, other_usage: idleMoved ? 1 : 0, reset,
-      tags: [get('tags', ''), wasCut ? 'cut=1' : '', wasCut && cs ? 'part=1' : '', !text.trim() ? 'files_only=1' : '', `src=${src}`, liveSrc ? `livesrc=${liveSrc}` : ''].filter(Boolean).join(';'),
+      tags: [get('tags', ''), wasCut ? 'cut=1' : '', wasCut && cs ? 'part=1' : '', !text.trim() ? 'files_only=1' : '', `src=${src}`, liveSrc ? `livesrc=${liveSrc}` : '', ...netTags(t0)].filter(Boolean).join(';'),
       w_before: before && before.week != null ? before.week : '', w_after: after && after.week != null ? after.week : '',
       w_cost: before && after && before.week != null && after.week != null && after.week >= before.week - 0.05
         ? +(after.week - before.week).toFixed(2) : '',
@@ -669,4 +756,7 @@
     paint();
   }, true);
   paint();
+  };
+  // the page UI needs the DOM: run the rest once the page has loaded (as @run-at document-idle did before)
+  if (document.readyState === 'complete') main(); else window.addEventListener('load', main, { once: true });
 })();
