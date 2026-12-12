@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Duet usage logger
 // @namespace    duet
-// @version      0.3.2
+// @version      0.4.0
 // @updateURL    https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @downloadURL  https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @description  Logs the cost of every claude.ai prompt (5h and weekly usage before/after, chat size, pause, steps, reply size) and every weekly tick. No Claude steps, no usage.
@@ -20,14 +20,15 @@
 
 (() => {
   'use strict';
-  const V = '0.3.2';
+  const V = '0.4.0';
   const START_CTX_K = 38;          // fixed start of a chat (system prompt + tools), see the plan
   const IDLE_POLL_MS = 60_000;     // idle reading, to spot usage from other devices
   const AFTER_WAITS = [3_000, 12_000];
   const COLS = ['id', 'v', 'date', 'time', 'chat', 'turn', 'model', 'ctx_k', 'pause_min', 'cold', 'before', 'after',
     'cost', 'late_delta', 'secs', 'steps_est', 'reply_chars', 'artifact', 'attachments', 'prompt_chars',
     'prompt_words', 'verbs', 'has_url', 'question', 'other_usage', 'reset', 'tags', 'w_before', 'w_after', 'w_cost',
-    'est_pct', 'est_lo', 'est_hi', 'est_kind'];  // v0.2.0: the estimate shown at send
+    'est_pct', 'est_lo', 'est_hi', 'est_kind',  // v0.2.0: the estimate shown at send
+    'tok_read_k', 'tok_new_k', 'tok_out_k', 'wtok_k'];  // v0.4.0: the turn's tokens (see turnTokens)
   // v0.1.3: weekly usage is its own track. It moves in steps that take many turns, so a turn's
   // w_cost is usually 0; the weekly log gets one row per weekly tick with the 5h usage and turns behind it.
   const WCOLS = ['id', 'v', 'date', 'time', 'w_from', 'w_to', 'w_delta', 'five_used', 'turns', 'chats', 'mins',
@@ -184,6 +185,31 @@
     }
     return path;
   }
+  // v0.4.0: tokens per turn (Maude's review, fix 1: measure tokens, not percent). Each tool call ends one model call
+  // and starts the next, which re-reads the whole chat so far. Per turn, in thousands of tokens (chars ÷ 4):
+  //   tok_read_k = context re-read, summed over the reply's calls (the 38k start + earlier turns + this turn so far)
+  //   tok_new_k  = new input: the prompt, then each batch of tool results
+  //   tok_out_k  = what Claude wrote: text, thinking and tool calls
+  //   wtok_k     = 0.1 × read + new + 5 × out, the token-priced size of the turn (cached reads cheap, output dear)
+  // logger/tokens.js turns wtok_k into % with a rate fitted over many turns, so every row gets a cost finer
+  // than the 0.1 reading step. The three parts are kept so the weights can be refitted later.
+  const blockChars = b => !b ? 0 : b.type === 'text' ? (b.text || '').length : b.type === 'thinking' ? (b.thinking || '').length
+    : b.type === 'tool_use' ? (b.name || '').length + JSON.stringify(b.input ?? '').length : JSON.stringify(b.content ?? b).length;
+  function turnTokens(priorChars, promptChars, reply) {
+    const blocks = Array.isArray(reply.content) && reply.content.length ? reply.content : [{ type: 'text', text: reply.text || '' }];
+    const calls = []; let cur = { in: promptChars, out: 0 }, prevResult = false;
+    for (const b of blocks) {
+      const isResult = b && b.type === 'tool_result';
+      if (isResult && !prevResult) { calls.push(cur); cur = { in: 0, out: 0 }; }  // a new call starts after the tool results
+      if (isResult) cur.in += blockChars(b); else cur.out += blockChars(b);
+      prevResult = isResult;
+    }
+    calls.push(cur);
+    let ctx = START_CTX_K * 4000 + priorChars, read = 0, fresh = 0, out = 0;
+    for (const c of calls) { read += ctx; fresh += c.in; out += c.out; ctx += c.in + c.out; }
+    const k = x => +(x / 4000).toFixed(1);
+    return { read_k: k(read), new_k: k(fresh), out_k: k(out), wtok_k: k(0.1 * read + fresh + 5 * out), calls: calls.length };
+  }
   const said = m => (Array.isArray(m.content) ? m.content.filter(b => b && b.type === 'text').map(b => b.text || '').join('') : (m.text || '')).trim();
   async function convStatsCut(ownText, nextText) {
     try {
@@ -211,7 +237,7 @@
       const steps = blocks.filter(b => b && b.type === 'tool_use').length + 1;
       const text = blocks.filter(b => b && b.type === 'text').reduce((n, b) => n + (b.text || '').length, 0) || (reply.text || '').length;
       const priorChars = path.slice(0, pi).reduce((n, m) => n + size(m), 0);
-      return { ctx: Math.round(START_CTX_K + priorChars / 4000), steps, chars: text };
+      return { ctx: Math.round(START_CTX_K + priorChars / 4000), steps, chars: text, tok: turnTokens(priorChars, size(path[pi]), reply) };
     } catch { return null; }
   }
   async function convStats() {
@@ -236,7 +262,8 @@
       const steps = blocks.filter(b => b && b.type === 'tool_use').length + 1;
       const text = blocks.filter(b => b && b.type === 'text').reduce((n, b) => n + (b.text || '').length, 0) || (last.text || '').length;
       const priorChars = path.slice(0, -2).reduce((n, m) => n + size(m), 0);  // everything before this prompt
-      return { ctx: Math.round(START_CTX_K + priorChars / 4000), steps, chars: text };
+      const prompt = path.length >= 2 ? size(path[path.length - 2]) : 0;
+      return { ctx: Math.round(START_CTX_K + priorChars / 4000), steps, chars: text, tok: turnTokens(priorChars, prompt, last) };
     } catch { return null; }
   }
 
@@ -405,6 +432,7 @@
       w_cost: before && after && before.week != null && after.week != null && after.week >= before.week - 0.05
         ? +(after.week - before.week).toFixed(2) : '',
       est_pct: est.pct, est_lo: est.lo, est_hi: est.hi, est_kind: est.kind,
+      tok_read_k: cs ? cs.tok.read_k : '', tok_new_k: cs ? cs.tok.new_k : '', tok_out_k: cs ? cs.tok.out_k : '', wtok_k: cs ? cs.tok.wtok_k : '',
     };
     const all = rows(); all.push(row); set('rows', all);
     const tx = texts(); tx[row.id] = text; set('texts', tx);
@@ -458,6 +486,13 @@
     if (sp && wk && wk.w - sp.w0 >= 1 && sp.five > 0) return { r: sp.five / (wk.w - sp.w0), own: true, lo: sp.five / (wk.w - sp.w0 + 0.1), hi: sp.five / (wk.w - sp.w0 - 0.1) };
     return { r: W_RATE_DEFAULT, own: false };
   }
+  // v0.4.0: token-priced cost = wtok_k × (% per 1k weighted tokens). The rate is pooled over this browser's own clean
+  // rows (Σ cost ÷ Σ wtok_k) once they add up to 2+ points, so the 0.1 rounding is under ~±5% of it; until then no rate.
+  function tokRate() {
+    const use = rows().filter(r => r.wtok_k !== '' && r.wtok_k != null && r.cost !== '' && +r.reset === 0 && +r.other_usage === 0 && !/part=1/.test(r.tags || ''));
+    const c = use.reduce((a, r) => a + +r.cost, 0), t = use.reduce((a, r) => a + +r.wtok_k, 0);
+    return c >= 2 && t > 0 ? { r: c / t, n: use.length, c } : null;
+  }
   const fmtW = x => x >= 0.095 ? x.toFixed(1) : x >= 0.0095 ? x.toFixed(2) : x > 0 ? '<0.01' : '0';
   // v0.3.1: import reminder. Imports are the only step that uses Claude usage, so the box asks for one only
   // when it is worth it: 25+ turns since the last CSV export, or 5+ turns and a day since. 'later' snoozes 6 h.
@@ -489,7 +524,11 @@
       const tag = !has ? '' : /cut=1/.test(last.tags) ? '<span style="opacity:.6">cut</span>' : inr ? '<span style="color:#5dffb0">in range</span>' : '<span style="color:#ff6b5e">out of range</span>';
       const a = last.cost === '' ? (last.reset ? 'reset' : '?') : fmtP(last.cost);
       const wc = last.cost !== '' && +last.cost >= 0 ? ` <span style="opacity:.6" title="${(() => { const w = wRate(); return w.own ? `rate ${w.r.toFixed(2)} (${w.lo.toFixed(2)}–${w.hi.toFixed(2)}) 5h pts per weekly pt, measured here` : 'rate 6.1 5h pts per weekly pt (Duet default until weekly rises 1 pt here)'; })()}">· ≈W +${fmtW(+last.cost / wRate().r)}%</span>` : '';
-      line = `<div>last: <b>${a}</b>${last.est_pct !== '' && last.est_pct != null ? ` vs est ${fmtP(last.est_pct)}` : ''} ${tag}${wc}</div>`;
+      const tr = last.wtok_k !== '' && last.wtok_k != null ? tokRate() : null;
+      const tk = last.wtok_k === '' || last.wtok_k == null ? '' : tr
+        ? ` <span style="opacity:.6" title="token-priced: ${last.wtok_k}k weighted tokens × ${(tr.r * 1000).toFixed(2)}% per 1M (pooled over ${tr.n} of your turns, ${tr.c.toFixed(1)} pts)">· tok ${(+last.wtok_k * tr.r).toFixed(2)}%</span>`
+        : ` <span style="opacity:.6" title="weighted tokens; a % appears once your clean turns add up to 2 points">· ${last.wtok_k}k tok</span>`;
+      line = `<div>last: <b>${a}</b>${tk}${last.est_pct !== '' && last.est_pct != null ? ` vs est ${fmtP(last.est_pct)}` : ''} ${tag}${wc}</div>`;
     }
     const im = importInfo();
     const rem = im.due ? `<div style="color:#ffb547;margin-top:2px">Import due: ${im.fresh} new turns. Click <b>CSV</b> + <b>weekly CSV</b>, then in a fresh chat say "import my Duet export". <button data-a="later">later</button></div>` : '';

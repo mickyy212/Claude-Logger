@@ -1,6 +1,6 @@
 // Build a blank "own usage repo" kit from the current Duet code: no prior rows, nothing of Joey's data.
 //   node logger/make-kit.js <empty-or-new-folder>
-// The folder gets: logger/import.js + score.js (data path set to usage/), logger/README.md, meter/predict.js,
+// The folder gets: logger/import.js + score.js + tokens.js (data path set to usage/), logger/README.md, meter/predict.js,
 // an empty usage/ folder, index.html (the GitHub Pages page, from logger/kit-page.html), README.md,
 // CLAUDE.md (rules for any Claude session in that repo), .gitignore, KIT.txt.
 // See logger/INSTALL.md ("Recall Duet Script Logger Install").
@@ -21,6 +21,7 @@ const RAW = 'https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-
 
 put('logger/import.js', toUsage(read('logger/import.js')));
 put('logger/score.js', toUsage(read('logger/score.js')));
+put('logger/tokens.js', toUsage(read('logger/tokens.js')));
 put('logger/README.md', toUsage(read('logger/README.md')).split('](INSTALL.md)').join('](https://github.com/mickyy212/Duet-/blob/main/logger/INSTALL.md)'));
 put('meter/predict.js', read('meter/predict.js'));
 put('usage/.gitkeep', '');
@@ -53,7 +54,7 @@ This is the user's own Claude usage log (Duet logger kit). Only the user's rows 
 
 ## "import my Duet export" (or the user attaches a duet-logger-*.csv / duet-weekly-*.csv)
 1. Copy the file into a temp folder, then: \`node logger/import.js <file>\` (it refuses any file with free text: then stop and say so).
-2. If \`usage/logger.csv\` has rows: \`node logger/score.js\`.
+2. If \`usage/logger.csv\` has rows: \`node logger/score.js\`, then \`node logger/tokens.js\` (token-priced cost; needs logger v0.4.0+ rows).
 3. Commit \`usage/\` with a short message and push. Ask before the first push in a session unless the user said "permission granted".
 4. Reply in a few lines: rows added, total rows, and score.js's in-range %.
 
