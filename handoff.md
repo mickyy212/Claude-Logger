@@ -71,6 +71,9 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
   from v0.5.0/0.5.1 are end-of-reply only: grade them apart (score.js doesn't yet). Built-in browser can't run JS on
   claude.ai, so the real stream format is unverified.
 
+- **Export 15:28 (first v0.5.6 rows, 2):** ~30 `data:` lines per reply, 0 JSON, all starting with letters
+  (rpc_shape=aaaac_aaaaaa) → base64 payload. Live still from data. Scorecard 66 trusted: median 5.88 best; LIVE 15 rows.
+- **Logger v0.5.7 (15:38, mock-tested):** base64-decodes non-JSON data: lines, then parses JSON / scans for ids.
 - **Logger v0.5.6 (15:32, mock-tested):** logs the rpc text's event names, type values, keys and shape (fixed
   words only); counts a start event with a tool type as a tool call (rpc_st); turnstatus check removed.
 - **Export 15:23 (first v0.5.5 rows, 3):** rpc read on all (rpc=1-3, rpc_ct=bin, 4-13 kB, rpc_fr=0, rpc_f0=64 =
@@ -110,9 +113,9 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
   NEW 7.13); LIVE (during reply) 4 rows, 2.18 but too few. **Scorecard now on the site** (Accuracy tab).
 
 ## NEXT
-1. **Logger v0.5.6 is pushed (15:32, mock-tested).** Joey: update, one light + one tool prompt, export. Read the
-   tool turn's rpc_types / rpc_ev / rpc_keys vs the light turn's: whatever word appears only on tool turns is the
-   marker; make v0.5.7 count it (rpc_st already counts a start event with a tool type). livesrc=rpc = working.
+1. **Logger v0.5.7 is pushed (15:38, mock-tested).** Joey: update, one light + one tool prompt, export. Check: rpc_b64>0;
+   rpc_bj>0 means decoded JSON (then rpc_types show the tool block name); rpc_st or rpc_ids >0 on the tool turn,
+   0 on light; livesrc=rpc with live_s well under secs = working. If rpc_bj=0, read rpc_dshape (protobuf?).
 2. If the stream carries no tool marker at all: the live estimate can't come from the network; fall back to the
    conversation data polled faster, or accept end-of-reply only.
 3. Find why tool turns show tiny tok_new_k (conversation JSON with render_all_tools=true) and fix turnTokens.
@@ -122,6 +125,7 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
 
 ## CHANGELOG
 Newest first. Keep the last ~10 lines here; move older ones to the top of the CHANGELOG in handoff-archive.md.
+- [Claude web session, account B] 2026-12-12 15:38 — EXPORT 15:28 + LOGGER v0.5.7: +4 turn rows (144), +2 weekly ticks (119). v0.5.6 rows: rpc data: lines are not JSON and start with letters (base64). v0.5.7 base64-decodes them, parses decoded JSON (types/keys/tool starts) or scans decoded bytes for tool ids; tags rpc_b64, rpc_bj, rpc_dshape. Mock: b64 JSON tool 1, b64 light 0, b64 protobuf id 1. Files touched: browser-calibration/*, logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:32 — LOGGER v0.5.6, RPC FORMAT TAGS: parses claudeai_rpc text lines (data:/event:/bare JSON); tags rpc_ev, rpc_types, rpc_keys, rpc_shape, rpc_ln, rpc_js, rpc_st (fixed words only); a start event with a tool type counts as a tool call; turnstatus page check removed. Mock: text tool_call stream 1, light text 0, no reply text in tags. Files touched: logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:28 — EXPORT 15:23: +4 turn rows (140), +3 weekly ticks (117). First v0.5.5 rows: rpc stream read (bin type, text starting `d`) but no tool ids or tool_use word on the web tool turn; turnstatus shows on light turns too. Next: v0.5.6 logs the rpc text's event/type/key names. Files touched: browser-calibration/*, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:25 — LOGGER v0.5.5, RPC READER: the live estimate reads claudeai_rpc replies (sse or bin) as bytes and counts new tool-use ids; history ids ignored; turnstatus element as page fallback; tags rpc=, rpc_ct/kb/fr/f0/ids/kw/s, status_s, livesrc=rpc|status. Mock (Playwright, claude.ai routed): binary framed reply 2 tools, SSE 1, light 0, repeated history 0; full script loads clean. Files touched: logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
@@ -131,4 +135,3 @@ Newest first. Keep the last ~10 lines here; move older ones to the top of the CH
 - [Claude web session, account B] 2026-12-12 15:05 — LOGGER v0.5.3, LIVE ESTIMATE SOURCE FIX: network hook moved to document-start; wraps fetch + XMLHttpRequest, notes EventSource/WebSocket; reads any same-origin event-stream; page fallback ignores tooltips and text lines, needs two polls; diagnostic tags hook=, net1..4=, sse_ev/tool/types/blk (no text; import.js accepts them). Mock page (keeps its own fetch): v0.5.2 reproduced both real faults (no stream; light turn called tool at 2 s); v0.5.3 saw the tool from the stream at 4 s of 16 s and kept the light turn light. Files touched: logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 14:50 — EXPORT + SCORECARD ON SITE: +7 turn rows (125), +11 weekly ticks (106); 54 trusted, median still best (6.65 vs NEW 7.13), LIVE during reply 4 rows. First real v0.5.2 rows: livesrc=stream never seen (page 3, data 1), one false tool call on a light turn. tokens.js: 5 rows, r=−0.56. Accuracy tab now shows the scorecard (plain names, verdict vs best simple guess, 20-row minimum); score.js writes `made` time. Files touched: browser-calibration/*, logger/score.js, index.html, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 14:46 — CLOSING NOW RULE: Joey's "Closing Now" = push everything, update handoff, move chat-only reminders into scheduled tasks, give the next-chat prompt (CLAUDE.md, handoff, TAKEOVER). Monday coin check moved from an in-chat reminder to standalone task trig_01Bx3XiEFo7MYC6LUbYjSgWa. Files touched: CLAUDE.md, TAKEOVER.md, handoff.md.
-- [Claude web session, account B] 2026-12-12 14:42 — ACCOUNT TAGS AT IMPORT: browser-calibration/accounts.json (a until 2026-12-12 19:27 UTC, then b; both Pro); import.js adds acct=/plan= to new rows unless the box set acct=. Monday 16:15 ET coin check rescheduled (linking Joey's computer cancelled the first). Files touched: browser-calibration/accounts.json, logger/import.js, TAKEOVER.md, handoff.md.

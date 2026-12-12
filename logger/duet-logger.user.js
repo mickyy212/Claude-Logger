@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Duet usage logger
 // @namespace    duet
-// @version      0.5.6
+// @version      0.5.7
 // @updateURL    https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @downloadURL  https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @description  Logs the cost of every claude.ai prompt (5h and weekly usage before/after, chat size, pause, steps, reply size) and every weekly tick. No Claude steps, no usage.
@@ -74,8 +74,9 @@
   // parsed, and the row gets the distinct event names (rpc_ev), JSON type values at any depth (rpc_types) and
   // top-level keys (rpc_keys), fixed words only via word(), plus the shape of the first 12 chars (rpc_shape: letters
   // a, digits 9). An event whose types mention tool and whose own type reads like a start counts as a tool call.
-  const rpc = { t0: 0, n: 0, bytes: 0, frames: 0, f0: '', ids: new Set(), kw: 0, firstTool: 0, cts: new Set(), evs: new Set(), types: new Set(), keys: new Set(), shape: '', lines: 0, json: 0, starts: 0 };
+  const rpc = { t0: 0, n: 0, bytes: 0, frames: 0, f0: '', ids: new Set(), kw: 0, firstTool: 0, cts: new Set(), evs: new Set(), types: new Set(), keys: new Set(), shape: '', lines: 0, json: 0, starts: 0, b64: 0, bj: 0, dshape: '' };
   const shapeOf = x => x.slice(0, 12).replace(/[A-Za-z]/g, 'a').replace(/[0-9]/g, '9').replace(/\s/g, '_').replace(/[^a9_:{}\[\]",.-]/g, 'x');
+  const shapeTag = x => x.replace(/[^\w.-]/g, m => ({ ':': 'c', '{': 'o', '}': 'O', '[': 'b', ']': 'B', '"': 'q', ',': 'm' })[m] || 'x');
   const add12 = (set, w) => { if (w && set.size < 12) set.add(w); };
   function rpcJson(o) {
     rpc.json++;
@@ -90,12 +91,34 @@
     const own = o && typeof o.type === 'string' ? word(o.type) : '';
     if (found.some(w => /tool/.test(w) && !/result/.test(w)) && /start|begin|creat|add/.test(own)) { rpc.starts++; if (!rpc.firstTool) rpc.firstTool = Date.now(); }
   }
+  // v0.5.7: export 15:28 (first v0.5.6 rows): ~30 data: lines per reply, none JSON, each starting with letters
+  // (rpc_shape aaaac_aaaaaa), so the payload looks base64-encoded. A non-JSON data: body is now base64-decoded
+  // (standard or url-safe); decoded JSON is parsed as above, anything else is scanned for tool ids / tool_use and
+  // its shape kept (rpc_dshape). rpc_b64 = lines decoded, rpc_bj = of those, JSON.
+  function b64(x) {
+    try {
+      x = x.replace(/\s/g, '').replace(/-/g, '+').replace(/_/g, '/'); if (!/^[A-Za-z0-9+/]+=*$/.test(x) || x.length < 4) return null;
+      while (x.length % 4) x += '=';
+      const bin = atob(x), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      return new TextDecoder('utf-8', { fatal: false }).decode(u);
+    } catch { return null; }
+  }
+  function rpcText(t) {
+    for (const m of t.match(ID_RE) || []) { if (!allIds.has(m)) rpc.ids.add(m); allIds.add(m); }
+    rpc.kw += (t.match(KW_RE) || []).length;
+  }
   function rpcLine(line) {
     line = line.trim(); if (!line) return; rpc.lines++;
     if (line.startsWith('event:')) { add12(rpc.evs, word(line.slice(6))); return; }
     const body = line.startsWith('data:') ? line.slice(5).trim() : line;
-    if (body[0] !== '{' && body[0] !== '[') return;
-    try { rpcJson(JSON.parse(body)); } catch { }
+    if (body[0] === '{' || body[0] === '[') { try { rpcJson(JSON.parse(body)); } catch { } return; }
+    const d = b64(body); if (d == null) return;
+    rpc.b64++; if (!rpc.dshape) rpc.dshape = shapeOf(d);
+    const before = rpcTools();
+    rpcText(d);
+    const j = d.trim();
+    if (j[0] === '{' || j[0] === '[') { try { rpcJson(JSON.parse(j)); rpc.bj++; } catch { } }
+    if (!rpc.firstTool && rpcTools() > before) rpc.firstTool = Date.now();
   }
   const allIds = new Set();  // every tool id seen on this page: a reloaded chat history repeats old ids, which don't count
   const ID_RE = /(?:srv)?toolu_[A-Za-z0-9]{8,}/g, KW_RE = /tool_use(?!_id)/g;
@@ -135,7 +158,7 @@
       if (lb.trim()) rpcLine(lb);
     } catch { }
   }
-  const startRpc = () => Object.assign(rpc, { t0: Date.now(), n: 0, bytes: 0, frames: 0, f0: '', ids: new Set(), kw: 0, firstTool: 0, cts: new Set(), evs: new Set(), types: new Set(), keys: new Set(), shape: '', lines: 0, json: 0, starts: 0 });
+  const startRpc = () => Object.assign(rpc, { t0: Date.now(), n: 0, bytes: 0, frames: 0, f0: '', ids: new Set(), kw: 0, firstTool: 0, cts: new Set(), evs: new Set(), types: new Set(), keys: new Set(), shape: '', lines: 0, json: 0, starts: 0, b64: 0, bj: 0, dshape: '' });
   // v0.5.4: export 14:57 (first v0.5.3 rows) showed hook=lost on every row and no reply request at all, only
   // telemetry (event_logging, rum): something replaces window.fetch after us and the reply goes another way.
   // So: (1) any window's fetch can be wrapped, and nested wrappers note a request once (depth guard);
@@ -255,12 +278,12 @@
 
   function rpcTags(t0, statusAt) {
     const t = [];
-    if (rpc.n) t.push(`rpc=${rpc.n}`, `rpc_ct=${[...rpc.cts].join('.')}`, `rpc_kb=${Math.round(rpc.bytes / 1024)}`, `rpc_fr=${rpc.frames}`, rpc.f0 ? `rpc_f0=${rpc.f0}` : '', `rpc_ids=${rpc.ids.size}`, `rpc_kw=${rpc.kw}`, `rpc_ln=${rpc.lines}`, `rpc_js=${rpc.json}`, `rpc_st=${rpc.starts}`, rpc.shape ? `rpc_shape=${rpc.shape.replace(/[^\w.-]/g, m => ({ ':': 'c', '{': 'o', '}': 'O', '[': 'b', ']': 'B', '"': 'q', ',': 'm' })[m] || 'x')}` : '', rpc.evs.size ? `rpc_ev=${[...rpc.evs].join('.')}` : '', rpc.types.size ? `rpc_types=${[...rpc.types].join('.')}` : '', rpc.keys.size ? `rpc_keys=${[...rpc.keys].join('.')}` : '', rpc.firstTool ? `rpc_s=${Math.round((rpc.firstTool - t0) / 1000)}` : '');
+    if (rpc.n) t.push(`rpc=${rpc.n}`, `rpc_ct=${[...rpc.cts].join('.')}`, `rpc_kb=${Math.round(rpc.bytes / 1024)}`, `rpc_fr=${rpc.frames}`, rpc.f0 ? `rpc_f0=${rpc.f0}` : '', `rpc_ids=${rpc.ids.size}`, `rpc_kw=${rpc.kw}`, `rpc_ln=${rpc.lines}`, `rpc_js=${rpc.json}`, `rpc_st=${rpc.starts}`, rpc.shape ? `rpc_shape=${shapeTag(rpc.shape)}` : '', `rpc_b64=${rpc.b64}`, `rpc_bj=${rpc.bj}`, rpc.dshape ? `rpc_dshape=${shapeTag(rpc.dshape)}` : '', rpc.evs.size ? `rpc_ev=${[...rpc.evs].join('.')}` : '', rpc.types.size ? `rpc_types=${[...rpc.types].join('.')}` : '', rpc.keys.size ? `rpc_keys=${[...rpc.keys].join('.')}` : '', rpc.firstTool ? `rpc_s=${Math.round((rpc.firstTool - t0) / 1000)}` : '');
     if (statusAt) t.push(`status_s=${Math.round((statusAt - t0) / 1000)}`);
     return t.filter(Boolean);
   }
   const main = () => {
-  const V = '0.5.6';
+  const V = '0.5.7';
   const START_CTX_K = 38;          // fixed start of a chat (system prompt + tools), see the plan
   const IDLE_POLL_MS = 60_000;     // idle reading, to spot usage from other devices
   const AFTER_WAITS = [3_000, 12_000];
