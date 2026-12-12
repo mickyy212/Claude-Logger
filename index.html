@@ -177,9 +177,12 @@ footer{margin-top:80px;padding-top:20px;border-top:1px solid var(--rule);font-si
 
 <footer>Duet Usage is free and runs entirely in your browser. Measured data on this page: <a href="browser-calibration/logger.csv">prompt measurements</a> and <a href="browser-calibration/logger-weekly.csv">weekly-limit readings</a> (numbers and fixed keywords only, no prompt text). Source code: <a href="https://github.com/mickyy212/Duet-">github.com/mickyy212/Duet-</a>. Sister tool: <a href="https://mickyy212.github.io/Duet-ETA/">Duet ETA</a>, which estimates how long a reply will take.</footer>
 </main>
-<script src="logger/usage-model.js"></script>
+<script src="logger/usage-model.js?v=20261212-1430"></script>
 <script>
 const $ = id => document.getElementById(id), M = window.UsageModel, TOL = .05;
+// A browser can keep an older cached usage-model.js next to a newer page (GitHub Pages caches ~10 min): fall back
+// instead of failing to draw. Bump the ?v= on the script tag above whenever usage-model.js changes.
+if (!M.trusted) { M.trusted = M.usable; M.whyNot = r => M.usable(r) ? null : 'unusable'; }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const f2 = x => isFinite(x) ? (+x).toFixed(2) : '–', pc = x => x == null || !isFinite(x) ? '–' : Math.round(x * 100) + '<small>%</small>';
 const med = a => { if (!a.length) return NaN; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
