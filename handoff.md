@@ -1,5 +1,5 @@
 # Duet usage meter — handoff (one page)
-Updated 2026-12-12 15:51 ET (account B). **New account taking over? Read TAKEOVER.md first.** Keep this file to about one page: every session reads it first. Full history, old
+Updated 2026-12-12 15:52 ET (account B). **New account taking over? Read TAKEOVER.md first.** Keep this file to about one page: every session reads it first. Full history, old
 rules and every past measurement are in `handoff-archive.md`; open it only for a specific detail.
 
 ## STANDING RULES
@@ -79,7 +79,9 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
   3.20 BEATS median 5.46 on 22 rows** (mixes old end-of-reply rows). tokens r=0.85, 21.4% per 1M weighted (24 rows).
   **Coin mode menu confirmed (export 15:47):** AskUserQuestion ends the logged turn at the menu; the work after "yes"
   shows only as a gap between rows (animation: menu row 0.1, then 51.5→53.7 unlogged ≈ 2.2, total ≈ 2.3% = 3.9 coins vs
-  estimate 7.2, below range 5.3–10.4). **Fixed 15:51: coin mode now uses a typed yes/no** (Joey chose it).
+  estimate 7.2, below range 5.3–10.4). **Fixed 15:51: coin mode now uses a typed yes/no** (Joey chose it). First typed pair (export 15:50): estimate turn
+  0.1 + work turn 0.4 = 0.5% (0.8 coins) vs estimate 1.6 (range 0.5–3.3): in range, high. Recent rows in this chat all
+  carry other_usage=1, so they don't count as trusted: check why (usage between turns?).
 - **Export 15:34 (first v0.5.7 rows, 2): LIVE ESTIMATE WORKS.** Quebec weather tool turn: tool id found at **3 s of a
   29 s reply**, livesrc=rpc, live tool estimate shown at 7 s. Payload = data: lines of base64 protobuf (rpc_b64=28,
   rpc_bj=0). Light turn stayed light, but its row read the next turn's rpc counts (cut turn) → fixed in v0.5.8.
@@ -136,6 +138,7 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
 
 ## CHANGELOG
 Newest first. Keep the last ~10 lines here; move older ones to the top of the CHANGELOG in handoff-archive.md.
+- [Claude web session, account B] 2026-12-12 15:52 — EXPORT 15:50: +3 turn rows (158), +3 weekly ticks (136). First typed coin pair graded: 0.8 coins real vs 1.6 est (in range). New rows flagged other_usage=1. Files touched: browser-calibration/*, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:51 — COIN MODE TYPED YES/NO: estimate reply ends with `Continue? yes / no` as text; no AskUserQuestion menu (it hid the after-yes cost from the logger). COIN-MODE.md notes the first check (video 3.9 coins real vs 7.2 est). Files touched: coin/COIN-MODE.md, CLAUDE.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:53 — EXPORT 15:47: +1 turn row (155, other_usage=1 so untrusted), +3 weekly ticks (133). Coin-mode menu splits the turn: animation's real cost ≈ 2.3% (3.9 coins) vs 7.2 estimated. Scores unchanged. Files touched: browser-calibration/*, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:50 — EXPORT 15:44: +7 turn rows (154), +8 weekly ticks (130). First v0.5.8 rows: live tool id caught at 4–9 s on all; 3/6 rpc rows in range, 3 below (cheap single tool call). LIVE during reply beats the median (3.20 vs 5.46, 22 rows). Coin-mode menu may cut the logged turn. Files touched: browser-calibration/*, handoff.md, handoff-archive.md.
@@ -145,4 +148,3 @@ Newest first. Keep the last ~10 lines here; move older ones to the top of the CH
 - [Claude web session, account B] 2026-12-12 15:38 — EXPORT 15:28 + LOGGER v0.5.7: +4 turn rows (144), +2 weekly ticks (119). v0.5.6 rows: rpc data: lines are not JSON and start with letters (base64). v0.5.7 base64-decodes them, parses decoded JSON (types/keys/tool starts) or scans decoded bytes for tool ids; tags rpc_b64, rpc_bj, rpc_dshape. Mock: b64 JSON tool 1, b64 light 0, b64 protobuf id 1. Files touched: browser-calibration/*, logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:32 — LOGGER v0.5.6, RPC FORMAT TAGS: parses claudeai_rpc text lines (data:/event:/bare JSON); tags rpc_ev, rpc_types, rpc_keys, rpc_shape, rpc_ln, rpc_js, rpc_st (fixed words only); a start event with a tool type counts as a tool call; turnstatus page check removed. Mock: text tool_call stream 1, light text 0, no reply text in tags. Files touched: logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:28 — EXPORT 15:23: +4 turn rows (140), +3 weekly ticks (117). First v0.5.5 rows: rpc stream read (bin type, text starting `d`) but no tool ids or tool_use word on the web tool turn; turnstatus shows on light turns too. Next: v0.5.6 logs the rpc text's event/type/key names. Files touched: browser-calibration/*, handoff.md, handoff-archive.md.
-- [Claude web session, account B] 2026-12-12 15:25 — LOGGER v0.5.5, RPC READER: the live estimate reads claudeai_rpc replies (sse or bin) as bytes and counts new tool-use ids; history ids ignored; turnstatus element as page fallback; tags rpc=, rpc_ct/kb/fr/f0/ids/kw/s, status_s, livesrc=rpc|status. Mock (Playwright, claude.ai routed): binary framed reply 2 tools, SSE 1, light 0, repeated history 0; full script loads clean. Files touched: logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
