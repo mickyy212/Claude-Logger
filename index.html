@@ -96,7 +96,7 @@ footer{margin-top:80px;padding-top:20px;border-top:1px solid var(--rule);font-si
   <p class="sub">Claude plans limit how much you can use in a rolling 5-hour window. Duet Usage is a small, free add-on for claude.ai that estimates how much of that limit a prompt will use as you send it, then shows what it really used. The more you use it, the better its estimates get, because it learns from your own prompts.</p>
   <a class="cta" href="#install">Install it, free</a><a class="cta2" href="#try">or try an estimate here ↓</a>
  </div>
- <div class="gauge"><svg viewBox="0 0 200 200" id="gsvg"></svg><div class="mid"><b id="gnum">–</b><span>of real prompts landed inside the estimate</span></div></div>
+ <div class="gauge"><svg viewBox="0 0 200 200" id="gsvg"></svg><div class="mid"><b id="gnum">–</b><span>of real prompts landed inside the estimate, each tested against other chats only</span></div></div>
 </section>
 <div class="readouts">
  <div><b id="r1">–</b><span>of prompts landed inside the estimate</span></div>
@@ -155,7 +155,7 @@ footer{margin-top:80px;padding-top:20px;border-top:1px solid var(--rule);font-si
 <div class="tab" id="t-accuracy"><section class="sec">
  <div class="eyebrow">Accuracy</div>
  <h2>Every prompt, <em>against its estimate</em></h2>
- <p class="lede">One column per measured prompt, oldest on the left. The bar is the range the estimate gives for it, worked out from every other prompt but not that one, so it never gets to peek at the answer. The dot is what it really cost.</p>
+ <p class="lede">One column per measured prompt, oldest on the left. The bar is the range the estimate gives for it, worked out only from prompts in other chats, so it never gets to peek at the answer or at other turns of the same conversation. The dot is what it really cost.</p>
  <div class="panel" style="margin-top:26px"><div class="ph"><h3>Estimated range vs real cost, % of the 5-hour limit</h3><div class="legend"><span><i style="background:#2b3a4c;border-radius:2px"></i>estimated range</span><span><i style="background:var(--hit)"></i>inside</span><span><i style="background:var(--miss)"></i>outside</span></div></div><div id="pa"></div></div>
  <div class="grid2">
   <div class="panel"><div class="ph"><h3>Is it getting better?</h3><span class="small dim">higher is better</span></div><div id="evo1"></div><p class="small dim" style="margin:8px 0 0">Share of prompts that landed inside the estimate, counting only what was known at the time: each prompt is estimated from the ones before it, as the box would have. A rising line means it's learning.</p></div>
@@ -189,8 +189,9 @@ let LG = [], WK = [];
 function csv(t) { const L = t.trim().split(/\r?\n/), h = L[0].split(','); return L.slice(1).filter(Boolean).map(l => { const v = l.split(','); return Object.fromEntries(h.map((k, i) => [k, v[i] ?? ''])); }); }
 const fOf = r => ({ verbs: r.verbs, first: String(r.turn) === '1', ctxK: +r.ctx_k });
 const inR = (r, e) => +r.cost >= e.lo - TOL && +r.cost <= e.hi + TOL;
-// leave-one-out: estimate each prompt from all the others
-const loo = r => M.predict(fOf(r), LG.filter(x => x !== r));
+// held-out chats (stricter, matches score.js): estimate each prompt only from prompts in OTHER chats, so other
+// turns of the same conversation can't teach it the answer
+const loo = r => M.predict(fOf(r), LG.filter(x => x.chat !== r.chat));
 // as it would have been at the time: only prompts logged before this one
 const online = (r, i) => M.predict(fOf(r), LG.slice(0, i));
 
