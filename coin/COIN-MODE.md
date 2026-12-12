@@ -8,7 +8,8 @@ For every prompt while the mode is on, Claude replies first with one line and a 
 
 ```
 Estimate 1.1 coins (0.68% of 5-hour limit) · range 0.7–1.4 · web search
-Continue?  [Yes]  [No]
+
+Continue? yes / no
 ```
 
 - **Coins** = Claude Coins: 1 coin = the 5-hour cost of one coin-v1 action (coin/TEST.md), **0.59% of the 5-hour
@@ -31,8 +32,10 @@ Continue?  [Yes]  [No]
      higher of that and the kind row.
    - Chat longer than ~40k tokens → add 0.7 coin per 100k tokens above 40k.
    Write the line in the format above, rounding coins to 0.1 and % to 2 decimals, with the range in coins.
-3. **Menu:** use AskUserQuestion with Yes / No when it's available (the answer arrives inside the same turn, so
-   no extra turn is billed). Without it, end the reply with `Continue? yes / no` and wait.
+3. **Menu: typed, never AskUserQuestion** (Joey, 2026-12-12 15:49). End the reply with `Continue? yes / no` on its
+   own line and stop; do the task in the next turn after Joey types yes. A menu ends the logged turn at the menu, so
+   the work after "yes" got no logger row (export 15:47: animation estimated 7.2 coins, really ~3.9, unseen). Typed
+   replies give the estimate turn and the work turn their own rows. The extra turn costs ~0.2–0.5 coins.
 4. Over **10% of the 5-hour limit** (≈17 coins) → also say so plainly (standing warn-and-wait rule).
 5. Skip the estimate for: the yes/no answer itself, `Claude Coin disable`, and one-word acknowledgements.
 6. The mode lasts for the chat. It's not remembered in other chats; for "Closing Now", note in the next-chat prompt
@@ -44,6 +47,9 @@ Continue?  [Yes]  [No]
   with the logger's `last:` in the Usage box now and then.
 - The coin-to-% rate rests on one coin run (±7.8%). The live rows come from 41 logged turns.
 - Rows marked `own turns: 0` are still the 2026-12-11 calibration priors.
+- First check (2026-12-12): a 10-s video made with code (not the Motion type) cost ~2.3% = 3.9 coins against the
+  `motion` row's 7.2. Code-drawn videos may sit nearer `build` + a few tool steps (~2–4 coins).
+- Grading: the estimate turn's row has the reply text with the estimate; the next row (after "yes") is the real cost.
 
 ## Fallback table (2026-12-12 15:45 ET; 1 coin = 0.593% of 5h; rerun `--table` for current numbers)
 | Row | What | Coins (range) | % of 5h (range) |
@@ -66,6 +72,9 @@ Continue?  [Yes]  [No]
 
 ## Example
 > Joey: Show me the weather in New Zealand's capital
-> Claude: Estimate 1.1 coins (0.68% of 5-hour limit) · range 0.7–1.4 · web search — Continue? [Yes] [No]
+> Claude: Estimate 1.1 coins (0.68% of 5-hour limit) · range 0.7–1.4 · web search
+> Continue? yes / no
+> Joey: yes
+> Claude: (does the search)
 
 (The keywords alone would file this under "recall", 1.5 coins; Claude knows it will do a web search, so it uses `web`.)
