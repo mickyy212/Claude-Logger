@@ -1122,5 +1122,39 @@
     "weekly": 106
    }
   }
+ },
+ {
+  "commit": "d4af93b",
+  "time": "2026-12-12T14:58:39-05:00",
+  "label": "Export 14:57: +5 turn rows (130, first v0.5.3), +4 weekly ticks (110); rescored",
+  "milestone": null,
+  "first_label": "Export 14:57: +5 turn rows (130, first v0.5.3), +4 weekly ticks (110); rescored",
+  "kind": "logger",
+  "added": {
+   "results": 0,
+   "tracker": 0,
+   "logger": 5,
+   "weekly": 4
+  },
+  "after": {
+   "units": 45,
+   "in_range": 0.733,
+   "mae": 0.487,
+   "mae10": 0.89,
+   "tracker": 5,
+   "logger": 130,
+   "chats": 15,
+   "clean": 90,
+   "first_turn": 0.75,
+   "followup": 0.3,
+   "ticks": 110,
+   "five_per_w": 6.005,
+   "rows": {
+    "results": 113,
+    "tracker": 6,
+    "logger": 130,
+    "weekly": 110
+   }
+  }
  }
 ]
