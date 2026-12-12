@@ -1,5 +1,5 @@
 # Duet usage meter — handoff (one page)
-Updated 2026-12-12 15:10 ET (account B). Chat closed at 15:09 (Closing Now). **New account taking over? Read TAKEOVER.md first.** Keep this file to about one page: every session reads it first. Full history, old
+Updated 2026-12-12 15:37 ET (account B). Chat closed at 15:37 (Closing Now). **New account taking over? Read TAKEOVER.md first.** Keep this file to about one page: every session reads it first. Full history, old
 rules and every past measurement are in `handoff-archive.md`; open it only for a specific detail.
 
 ## STANDING RULES
@@ -116,7 +116,7 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
   NEW 7.13); LIVE (during reply) 4 rows, 2.18 but too few. **Scorecard now on the site** (Accuracy tab).
 
 ## NEXT
-1. **The live estimate works (v0.5.7 real test, 15:34).** v0.5.8 (cut-row fix) pushed 15:42. Now: Joey uses Claude
+1. **The live estimate works (v0.5.7 real test, 15:34).** v0.5.8 (cut-row fix) pushed 15:42, **live in Joey's Tampermonkey 15:36 ET**. Now: Joey uses Claude
    normally with v0.5.8 (Tampermonkey auto-updates; ?v=058 on the URL if cached) and exports every day or two.
    Check livesrc=rpc on tool turns and no rpc_ids on light ones.
 2. **Freeze the logger ~2 weeks now** (Maude fix 3) unless measuring breaks; tag Duet-building chats `meta=1`.
@@ -127,6 +127,7 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
 
 ## CHANGELOG
 Newest first. Keep the last ~10 lines here; move older ones to the top of the CHANGELOG in handoff-archive.md.
+- [Claude web session, account B] 2026-12-12 15:37 — CLOSING NOW: v0.5.8 live in Joey's Tampermonkey. No chat-only reminders were set in this chat (Monday coin check task trig_01Bx3XiEFo7MYC6LUbYjSgWa already standalone). Files touched: handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:42 — EXPORT 15:34 + LOGGER v0.5.8: +3 turn rows, +2 weekly ticks. First real v0.5.7 rows: live estimate WORKS (tool id seen 3 s into a 29 s reply, livesrc=rpc; base64 protobuf payload). v0.5.8: a cut turn keeps its own rpc counts (copied at the next send). Next: normal use, then freeze the logger. Files touched: browser-calibration/*, logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:38 — EXPORT 15:28 + LOGGER v0.5.7: +4 turn rows (144), +2 weekly ticks (119). v0.5.6 rows: rpc data: lines are not JSON and start with letters (base64). v0.5.7 base64-decodes them, parses decoded JSON (types/keys/tool starts) or scans decoded bytes for tool ids; tags rpc_b64, rpc_bj, rpc_dshape. Mock: b64 JSON tool 1, b64 light 0, b64 protobuf id 1. Files touched: browser-calibration/*, logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:32 — LOGGER v0.5.6, RPC FORMAT TAGS: parses claudeai_rpc text lines (data:/event:/bare JSON); tags rpc_ev, rpc_types, rpc_keys, rpc_shape, rpc_ln, rpc_js, rpc_st (fixed words only); a start event with a tool type counts as a tool call; turnstatus page check removed. Mock: text tool_call stream 1, light text 0, no reply text in tags. Files touched: logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
@@ -136,4 +137,3 @@ Newest first. Keep the last ~10 lines here; move older ones to the top of the CH
 - [Claude web session, account B] 2026-12-12 15:14 — SHORT START REPLIES RULE: Joey wants the first reply of a new chat kept short. Added to STANDING RULES and CLAUDE.md. Files touched: CLAUDE.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:20 — EXPORT 14:57 + LOGGER v0.5.4: +5 turn rows (130), +4 weekly ticks (110). First v0.5.3 rows: false tool call fixed, but hook=lost on all and no reply request seen (only telemetry). v0.5.4: iframe fetch wrapped, window.fetch re-wrapped, res1..4 from PerformanceObserver, wk=/sw=/dom= tags; mock page (iframe fetch + telemetry swap) reproduces the real v0.5.3 result and v0.5.4 catches the stream at 4 s. Files touched: browser-calibration/*, logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:05 — LOGGER v0.5.3, LIVE ESTIMATE SOURCE FIX: network hook moved to document-start; wraps fetch + XMLHttpRequest, notes EventSource/WebSocket; reads any same-origin event-stream; page fallback ignores tooltips and text lines, needs two polls; diagnostic tags hook=, net1..4=, sse_ev/tool/types/blk (no text; import.js accepts them). Mock page (keeps its own fetch): v0.5.2 reproduced both real faults (no stream; light turn called tool at 2 s); v0.5.3 saw the tool from the stream at 4 s of 16 s and kept the light turn light. Files touched: logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
-- [Claude web session, account B] 2026-12-12 14:50 — EXPORT + SCORECARD ON SITE: +7 turn rows (125), +11 weekly ticks (106); 54 trusted, median still best (6.65 vs NEW 7.13), LIVE during reply 4 rows. First real v0.5.2 rows: livesrc=stream never seen (page 3, data 1), one false tool call on a light turn. tokens.js: 5 rows, r=−0.56. Accuracy tab now shows the scorecard (plain names, verdict vs best simple guess, 20-row minimum); score.js writes `made` time. Files touched: browser-calibration/*, logger/score.js, index.html, handoff.md, handoff-archive.md.
