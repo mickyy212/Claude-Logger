@@ -1,0 +1,7 @@
+{
+  "note": "Which claude.ai account and plan the logger's Chrome was signed into, by row id (UTC, YYYYMMDDhhmmss). logger/import.js adds acct=/plan= tags to NEW turn rows from this list, unless the row already has an acct tag (set in the Usage box). Rows before the first switch are account a. Add a line here when Joey changes account or plan. Logged values are never changed.",
+  "default": { "acct": "a", "plan": "pro" },
+  "switches": [
+    { "from_id": "20261212192700", "acct": "b", "plan": "pro", "why": "Joey, 2026-12-12 14:28 ET: only the new account (Pro) is signed in now; weekly jumped 98.2 -> 2.3 at 14:27" }
+  ]
+}

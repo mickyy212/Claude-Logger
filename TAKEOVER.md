@@ -32,8 +32,9 @@ A side project, the **Claude Coin**, measures each Monday how much work a Claude
 ## 4. IMPORTANT: a new account changes the measurements
 Every usage reading is for **whichever claude.ai account is signed in in that Chrome**. If Joey now uses a
 different account (or plan) while the logger runs:
-- Ask Joey which account/plan the logger's Chrome is signed into. If it changed, have him open the Usage box →
-  **tags** and enter e.g. `acct=b;plan=pro` so every new row says so. Don't mix accounts when fitting or scoring
+- Ask Joey which account/plan the logger's Chrome is signed into. If it changed, add a line to
+  `browser-calibration/accounts.json` (Joey prefers not to type tags; import.js tags new rows from it). Done for
+  account b (Pro) from 2026-12-12 14:27 ET. Don't mix accounts when fitting or scoring
   until you've checked the costs match (a different plan has a different limit, so % costs differ).
 - The 5h↔weekly rate and the coin are per plan: the coin is defined on **Claude Pro, Opus 5.5**. Don't record a
   coin from another plan as the same series.

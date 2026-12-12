@@ -88,6 +88,18 @@ for (const r of incoming) {
   r[26] = [r[26], 'fix=reset'].filter(Boolean).join(';'); fixed++;
 }
 if (fixed) console.log(`repaired ${fixed} rows wrongly flagged as resets (v<0.1.2)`);
+// Account and plan (browser-calibration/accounts.json): Joey doesn't type tags in the box, so new rows are tagged here
+// by their id time. A row that already has acct= (set in the box) keeps it.
+const ACC = path.join(__dirname, '..', 'browser-calibration', 'accounts.json');
+if (fs.existsSync(ACC)) {
+  const acc = JSON.parse(fs.readFileSync(ACC, 'utf8'));
+  const sw = (acc.switches || []).slice().sort((a, b) => a.from_id.localeCompare(b.from_id));
+  for (const r of incoming) {
+    if (/\bacct=/.test(r[26])) continue;
+    let a = acc.default || {}; for (const x of sw) if (r[0].slice(0, 14) >= x.from_id) a = x;
+    if (a.acct) r[26] = [r[26], `acct=${a.acct}`, a.plan ? `plan=${a.plan}` : ''].filter(Boolean).join(';');
+  }
+}
 // id + turn: two quick sends in the same second share an id (1pi3tk turns 4/5 lost one row before this)
 const key = r => `${r[0]}|${r[5]}`;
 const ids = new Set(have.map(key));

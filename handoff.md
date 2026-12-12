@@ -1,5 +1,5 @@
 # Duet usage meter — handoff (one page)
-Updated 2026-12-12 14:45 ET (account B). **New account taking over? Read TAKEOVER.md first.** Keep this file to about one page: every session reads it first. Full history, old
+Updated 2026-12-12 14:42 ET (account B). **New account taking over? Read TAKEOVER.md first.** Keep this file to about one page: every session reads it first. Full history, old
 rules and every past measurement are in `handoff-archive.md`; open it only for a specific detail.
 
 ## STANDING RULES
@@ -56,8 +56,9 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
   coin/coin.csv got a row; if not, run `Recall Duet Coin Test`. The new account's session also set itself a check
   for Mon 16:15 ET.
 - **The logger's Chrome is now on the NEW account only** (Joey, 14:28). Rows from 14:27 on (chat 5p1s8a onward) are
-  account B; weekly jumped 98.2 → 2.3 there (logged as reset=1). Rows before are account A. Joey asked to set tags
-  `acct=b;plan=…`; untagged rows after 14:27 are still B. Don't pool A and B costs until checked.
+  account B; weekly jumped 98.2 → 2.3 there (logged as reset=1). Rows before are account A. Both are **Pro**. Joey won't
+  type tags: `browser-calibration/accounts.json` lists switches by row id and import.js tags new rows acct=/plan=.
+  Add a line there if he changes account/plan. Check A vs B costs match before pooling.
 - **Export 14:28 findings**: (1) tokens track cost well: 5 tool turns, % per 1k weighted tokens 0.0115–0.0154,
   r=0.98 (only 5 rows). tok_new_k is tiny (0.5–3k) on tool turns: tool results may not be counted, check JSON.
   (2) **Live estimate fires too late**: live_s ≈ total reply secs on all 5 tool turns (60/63, 33/33, 65/67, 92/96,
@@ -68,7 +69,7 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
   claude.ai, so the real stream format is unverified.
 
 ## NEXT
-1. Joey: let Tampermonkey update the logger (box shows v0.5.2), use Claude normally, export. Tag the account if it changed.
+1. Joey: v0.5.2 is live (14:38). Use Claude normally (some tool turns), export. Account tags are added at import.
 2. Import; run tokens.js: does wtok_k track cost (Maude's proxy got 0.95)? Check tool-heavy rows.
 3. Score the live estimate (`LIVE (during reply)`) once 20+ rows have it; check it on real tool turns.
 4. Show the scorecard on the site (Accuracy tab), trusted rows only.
@@ -76,6 +77,7 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
 
 ## CHANGELOG
 Newest first. Keep the last ~10 lines here; move older ones to the top of the CHANGELOG in handoff-archive.md.
+- [Claude web session, account B] 2026-12-12 14:42 — ACCOUNT TAGS AT IMPORT: browser-calibration/accounts.json (a until 2026-12-12 19:27 UTC, then b; both Pro); import.js adds acct=/plan= to new rows unless the box set acct=. Monday 16:15 ET coin check rescheduled (linking Joey's computer cancelled the first). Files touched: browser-calibration/accounts.json, logger/import.js, TAKEOVER.md, handoff.md.
 - [Claude web session, account B] 2026-12-12 14:45 — LOGGER v0.5.2, LIVE ESTIMATE FIX: the live estimate now reads the reply's stream as it arrives (wraps page fetch, reads a clone of the completion response for tool_use blocks; @grant unsafeWindow) plus the page's tool rows, polled every 2 s; tags livesrc=stream|page|data. Mock claude.ai test (local server streaming SSE): tool call seen at 4 s of a 15 s reply, row livesrc=stream. Docs updated. Files touched: logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md.
 - [Claude web session, account B] 2026-12-12 14:35 — EXPORT: +45 turn rows (118), +54 weekly ticks (95). score.js: 52 trusted; NEW 73% in range, int. score 7.46 vs median 6.83 (still no model beats the median); LIVE (during reply) 3 rows. tokens.js: 6 rows with tokens, too few for the fit; by hand 5 tool turns r=0.98. Found: live estimate fires only at reply end; logger Chrome switched to account B at 14:27. Files touched: browser-calibration/logger.csv, logger-weekly.csv, logger-scored.csv, logger-fit.json, scorecard.json, batches.json, handoff.md, handoff-archive.md.
 - [Claude web session] 2026-12-12 14:40 — ACCOUNT HANDOVER: TAKEOVER.md (full brief for a new account: links, how Joey works, account-change caveat, Monday coin task check, state, files, per-export steps, next steps); CLAUDE.md step 0 + PC-only steps marked; README refreshed; coin scheduled task prompt now says CURRENT STATE. Files touched: TAKEOVER.md, CLAUDE.md, README.md, handoff.md.
@@ -84,5 +86,3 @@ Newest first. Keep the last ~10 lines here; move older ones to the top of the CH
 - [Claude web session] 2026-12-12 14:25 — TRUSTED DATA ONLY (Joey: show only data we're confident of; don't change logged data): UsageModel.trusted/whyNot (v0.1.2+, src=api, other_usage=0, no part=1, plus usable); site, box learning (logger v0.5.1) and score.js use it; site says what was left out and why, links the raw data. logger.csv untouched. Now 22 of 73 rows from 4 chats; NEW 64% in range (chat-held-out), median baseline still better (3.16 vs 4.87). Files touched: logger/usage-model.js, logger/duet-logger.user.js, logger/score.js, index.html, browser-calibration/logger-scored.csv, logger-fit.json, scorecard.json, handoff.md.
 - [Claude web session] 2026-12-12 14:10 — LOGGER v0.5.0, LIVE ESTIMATE: live polling of the conversation data during a reply, light/tool-turn bands (UsageModel.live, synced), live_* columns, box line; import.js accepts v0.4.0 files; score.js grades LIVE (during reply). Mock-page test: send est 0.6 missed, live switched to tool turn 1.1 at 7 s, real 1.6. Files touched: logger/duet-logger.user.js, logger/usage-model.js, logger/import.js, logger/score.js, logger/README.md, handoff.md.
 - [Claude web session] 2026-12-12 13:55 — Maude fixes 2 + 8: score.js scorecard (baselines, interval score, usage above range, heavy turns, leave-one-chat-out) → browser-calibration/scorecard.json; handoff cut to one page (old one → handoff-archive.md); Tracker mode retired. Files touched: logger/score.js, browser-calibration/logger-scored.csv, browser-calibration/scorecard.json, handoff.md, handoff-archive.md, CLAUDE.md, STAR-SOVEREIGN-REF.md.
-- [Claude web session] 2026-12-12 13:45 — LOGGER v0.4.0, TOKEN COST (Maude fix 1): token columns, logger/tokens.js, import.js accepts v0.2.0–0.3.2 files, kit gets tokens.js. Files touched: logger/duet-logger.user.js, logger/import.js, logger/tokens.js, logger/make-kit.js, logger/README.md, handoff.md.
-- [Claude web session] 2026-12-12 13:31 — HANDOFF: 5h<->weekly conversion figures and plan saved, on hold. Files touched: handoff.md.
