@@ -25,6 +25,7 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
 - **Claude Coin is the main feature** (Joey, 2026-12-12 15:53). `Claude Coin enable` → **v3 (Joey 16:30): no coin line in
   chat for normal replies** (the Usage box shows coins + a gold 5-hour bar); only big tasks (5%+ of the 5-hour limit ≈ 8.4
   coins, or range top over 10% of 5h) get the full estimate + typed `Continue? yes / no`. Exports every 2–3 days.
+  **ETA likewise (Joey 16:32):** only when a task is expected to take 5+ min, add `ETA ~N min (range a–b min)` + typed yes/no.
   `Claude Coin disable` stops it. See coin/COIN-MODE.md.
 - **Per export**: `node logger/import.js <csv>` → `node logger/score.js` → `node logger/tokens.js` → `node eta/score.js` → commit →
   `node browser-calibration/batches.js` → commit batches.json → push both branches.
@@ -160,7 +161,7 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
 
 ## CHANGELOG
 Newest first. Keep the last ~10 lines here; move older ones to the top of the CHANGELOG in handoff-archive.md.
-- [Claude web session, account B] 2026-12-12 16:40 — LOGGER v0.7.3 + COIN MODE v3: gold 5-hour usage bar beside the coin headline (display only, red at 90%+); coin mode shows nothing in chat unless big (5%+ of 5h, or range top 10%+). Files touched: logger/duet-logger.user.js, logger/README.md, coin/COIN-MODE.md, CLAUDE.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
+- [Claude web session, account B] 2026-12-12 16:40 — LOGGER v0.7.3 + COIN MODE v3 (+ ETA line only for 5+ min tasks): gold 5-hour usage bar beside the coin headline (display only, red at 90%+); coin mode shows nothing in chat unless big (5%+ of 5h, or range top 10%+). Files touched: logger/duet-logger.user.js, logger/README.md, coin/COIN-MODE.md, CLAUDE.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 16:35 — EXPORT 16:26 + LOGGER v0.7.2: +11 turn rows (181), +12 weekly ticks (154), first ETA rows. v0.7.2: ETA no longer flags cut=1 when the next send lands after the reply stopped streaming. Files touched: browser-calibration/*, logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 16:25 — REPO RENAMED to mickyy212/Claude-Logger (Chrome, GitHub settings). Links updated across the repo (not history/data); logger v0.7.1 = new update URL only. Files touched: README.md, TAKEOVER.md, coin/TEST.md, index.html, logger/*, maude/README.md, maude/index.html, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 16:35 — LOGGER v0.7.0 + ETA MERGE: silent ETA (reply time) in the exports only (`eta_*` columns, own model/flags/trust), box unchanged; Duet-ETA merged into eta/ (legacy tracker in eta/legacy/); eta/score.js + site ETA tab (#eta); import.js takes old and new headers; sync.js syncs both models. Files touched: logger/duet-logger.user.js, logger/import.js, logger/sync.js, logger/README.md, eta/*, index.html, browser-calibration/eta-scorecard.json, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.

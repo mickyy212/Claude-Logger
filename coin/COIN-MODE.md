@@ -19,6 +19,19 @@ Continue? yes / no
   limit** as of 2026-12-12 (15 actions, 1 run). `coin/estimate.js` recomputes it from coin/runs.csv.
 - **Yes** → do the task. **No** → don't; ask what to change (often a cheaper way, e.g. no web search).
 - v2 (15:55–16:30) put `~N coins (x%)` on every reply; dropped because the box already shows it.
+- **Long tasks get an ETA the same way** (Joey, 2026-12-12 16:32): only when Claude expects the work to take **5 minutes
+  or more**, add a line `ETA ~N min (range a–b min)` and stop for `Continue? yes / no`. Under 5 minutes: nothing about
+  time. Write it exactly as `ETA ~N min`: the logger reads that from the reply into `eta_stated_s`, so Claude's own ETAs
+  get scored (eta/score.js, "Claude's own stated ETA"). Base it on planned tool steps (eta/eta-model.js STEP_PRIORS:
+  8+ steps typically ~1.5 min, 80th pct ~4.3 min; add ~30–60 s per extra long step such as a build, render or push).
+  Both big lines together look like:
+
+  ```
+  Estimate 9.5 coins (5.6% of 5-hour limit) · range 7–14 · multi-file build, ~15 tools
+  ETA ~8 min (range 5–14 min)
+
+  Continue? yes / no
+  ```
 
 ## How Claude does it (keep it cheap: the estimate must cost far less than the task)
 1. **At `Claude Coin enable`:** run `node coin/estimate.js --table` once (clone the repo first if it isn't in the
