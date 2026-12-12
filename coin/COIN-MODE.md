@@ -1,6 +1,7 @@
 # Claude Coin mode — a cost estimate in coins before every prompt
 
-**On:** `Claude Coin enable` (in any chat that has this repo added or referenced). **Off:** `Claude Coin disable`.
+**On:** `enable coin mode` (or `Claude Coin enable`), in any chat, this repo referenced or not; one switch covers coins and ETA. **Off:** `disable coin mode` / `Claude Coin disable`.
+It replaces Star Sovereign's old Opus 1–5 rating and ETA mode (Joey, 2026-12-12 16:35); the compact copy for other repos is STAR-SOVEREIGN-REF.md.
 Asked for by Joey, 2026-12-12 15:39.
 
 ## What Joey sees (v3, Joey 2026-12-12 16:30: nothing in chat unless big)
@@ -35,9 +36,9 @@ Continue? yes / no
   ```
 
 ## How Claude does it (keep it cheap: the estimate must cost far less than the task)
-1. **At `Claude Coin enable`:** run `node coin/estimate.js --table` once (clone the repo first if it isn't in the
-   session; if there is no shell, read the table in "Fallback table" below). Reply with only:
-   `Claude Coin on · 1 coin = X% of the 5-hour limit · estimates only for big tasks (5%+) · type "Claude Coin disable" to stop.`
+1. **At enable:** no tool call, no file read (minimal overhead, Joey 16:35). Use the Fallback table below for the
+   coin sizes. Reply with only:
+   `Coin mode on · 1 coin ≈ 0.59% of the 5-hour limit · estimates only for big (5%+) or long (5+ min) tasks · "disable coin mode" to stop.`
 2. **For each later prompt:** no tool call for the estimate. Pick the row from the table that matches **what you
    will actually do**, not the prompt's words: you know your plan, and tool steps decide the cost (Maude's review).
    - Will answer from what you know, no tools → `followup` in an ongoing chat, `short` as the first message.

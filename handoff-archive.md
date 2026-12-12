@@ -127,6 +127,7 @@ Worker: Claude Duet Channel 1 (tracking channel, Goofy account). Updated 2026-12
 - Q1 (answered): Copy the log to a branch called main too? Joey 12:53: yes. main now exists with the same log.
 
 ## CHANGELOG
+- [Claude web session, account B] 2026-12-12 15:59 — COIN MODE BIG THRESHOLD 5%: typed yes/no only when the estimate is 5%+ of the 5-hour limit (≈8.4 coins), was 2 coins. Files touched: coin/COIN-MODE.md, CLAUDE.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:58 — CLAUDE COIN V2 + LOGGER v0.6.0: box shows est/live/last in coins with % (display only, COIN_PCT 0.593); import reminder 50 turns or 10+ and 2 days. Coin mode: one-line `~N coins` on every reply, typed yes/no only for big tasks (2+ coins). Files touched: logger/duet-logger.user.js, coin/COIN-MODE.md, CLAUDE.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:52 — EXPORT 15:50: +3 turn rows (158), +3 weekly ticks (136). First typed coin pair graded: 0.8 coins real vs 1.6 est (in range). New rows flagged other_usage=1. Files touched: browser-calibration/*, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:51 — COIN MODE TYPED YES/NO: estimate reply ends with `Continue? yes / no` as text; no AskUserQuestion menu (it hid the after-yes cost from the logger). COIN-MODE.md notes the first check (video 3.9 coins real vs 7.2 est). Files touched: coin/COIN-MODE.md, CLAUDE.md, handoff.md, handoff-archive.md.
