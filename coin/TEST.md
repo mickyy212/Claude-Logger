@@ -4,6 +4,9 @@
 
 Instructions for a Claude session. You guide one Claude Coin measurement and record it. Read only this file (and the files it names). Keep replies short: every reply in this chat uses the same weekly limit being measured.
 
+## Weekly rule (Joey, 2026-12-12)
+The coin test MUST be completed **once per week**, on **Monday** (ET). A scheduled task runs it every Monday in driven mode (see the end of this file) and sends a phone reminder. If Monday's run fails or is skipped, redo it the same week; the site's Claude Coin tab shows `due this week` / `N weeks missed` until a row for the week is in coin.csv. One row per week; a second same-week batch only replaces a refused one.
+
 ## What is measured
 A **Claude Coin** = one fixed standard action on **Claude Pro, Opus 5.5**. Its value = the share of the **weekly** limit it uses. `coin_pct` = weekly % per coin; `coins_per_week` = 100 / coin_pct. Repeated over weeks, it shows whether a Pro week still buys the same amount of work.
 
