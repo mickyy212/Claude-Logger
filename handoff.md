@@ -1,5 +1,5 @@
 # Duet usage meter — handoff (one page)
-Updated 2026-12-12 15:52 ET (account B). **New account taking over? Read TAKEOVER.md first.** Keep this file to about one page: every session reads it first. Full history, old
+Updated 2026-12-12 15:58 ET (account B). **New account taking over? Read TAKEOVER.md first.** Keep this file to about one page: every session reads it first. Full history, old
 rules and every past measurement are in `handoff-archive.md`; open it only for a specific detail.
 
 ## STANDING RULES
@@ -22,8 +22,8 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
   Chrome on Joey's computer). If it fails, tell Joey and redo it that week. See coin/TEST.md.
 - **Star Sovereign workers** (Goofy, Alex): ETA logging is off unless Joey turns on ETA mode; they read only
   STAR-SOVEREIGN-REF.md. Their Star Sovereign work always needs Joey's permission.
-- **Claude Coin mode** (Joey, 2026-12-12 15:39): `Claude Coin enable` → before every prompt reply only
-  `Estimate N coins (x% of 5-hour limit)` + typed `Continue? yes / no` (no menu tool); do the task after a typed yes. `Claude Coin disable` stops it. See coin/COIN-MODE.md.
+- **Claude Coin is the main feature** (Joey, 2026-12-12 15:53). `Claude Coin enable` → every reply starts `~N coins (x%)`;
+  big tasks (2+ coins ≈ 1.2%) get the full estimate + typed `Continue? yes / no` (no menu tool). Exports every 2–3 days. `Claude Coin disable` stops it. See coin/COIN-MODE.md.
 - **Per export**: `node logger/import.js <csv>` → `node logger/score.js` → `node logger/tokens.js` → commit →
   `node browser-calibration/batches.js` → commit batches.json → push both branches.
 
@@ -127,6 +127,9 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
   NEW 7.13); LIVE (during reply) 4 rows, 2.18 but too few. **Scorecard now on the site** (Accuracy tab).
 
 ## NEXT
+0. **Claude Coin v2 (15:58):** logger v0.6.0 shows coins in the box (display only; import reminder now 50 turns / 2 days);
+   coin mode asks only for big tasks. Next: one-step export script (`logger/export.js`), then `est_coin` grading of
+   Claude's coin lines, and band-2 live low end ~0.1.
 1. **The live estimate works (v0.5.7 real test, 15:34).** v0.5.8 (cut-row fix) pushed 15:42, **live in Joey's Tampermonkey 15:36 ET**. Now: Joey uses Claude
    normally with v0.5.8 (Tampermonkey auto-updates; ?v=058 on the URL if cached) and exports every day or two.
    Check livesrc=rpc on tool turns and no rpc_ids on light ones.
@@ -138,6 +141,7 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
 
 ## CHANGELOG
 Newest first. Keep the last ~10 lines here; move older ones to the top of the CHANGELOG in handoff-archive.md.
+- [Claude web session, account B] 2026-12-12 15:58 — CLAUDE COIN V2 + LOGGER v0.6.0: box shows est/live/last in coins with % (display only, COIN_PCT 0.593); import reminder 50 turns or 10+ and 2 days. Coin mode: one-line `~N coins` on every reply, typed yes/no only for big tasks (2+ coins). Files touched: logger/duet-logger.user.js, coin/COIN-MODE.md, CLAUDE.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:52 — EXPORT 15:50: +3 turn rows (158), +3 weekly ticks (136). First typed coin pair graded: 0.8 coins real vs 1.6 est (in range). New rows flagged other_usage=1. Files touched: browser-calibration/*, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:51 — COIN MODE TYPED YES/NO: estimate reply ends with `Continue? yes / no` as text; no AskUserQuestion menu (it hid the after-yes cost from the logger). COIN-MODE.md notes the first check (video 3.9 coins real vs 7.2 est). Files touched: coin/COIN-MODE.md, CLAUDE.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:53 — EXPORT 15:47: +1 turn row (155, other_usage=1 so untrusted), +3 weekly ticks (133). Coin-mode menu splits the turn: animation's real cost ≈ 2.3% (3.9 coins) vs 7.2 estimated. Scores unchanged. Files touched: browser-calibration/*, handoff.md, handoff-archive.md.
@@ -147,4 +151,3 @@ Newest first. Keep the last ~10 lines here; move older ones to the top of the CH
 - [Claude web session, account B] 2026-12-12 15:42 — EXPORT 15:34 + LOGGER v0.5.8: +3 turn rows, +2 weekly ticks. First real v0.5.7 rows: live estimate WORKS (tool id seen 3 s into a 29 s reply, livesrc=rpc; base64 protobuf payload). v0.5.8: a cut turn keeps its own rpc counts (copied at the next send). Next: normal use, then freeze the logger. Files touched: browser-calibration/*, logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:38 — EXPORT 15:28 + LOGGER v0.5.7: +4 turn rows (144), +2 weekly ticks (119). v0.5.6 rows: rpc data: lines are not JSON and start with letters (base64). v0.5.7 base64-decodes them, parses decoded JSON (types/keys/tool starts) or scans decoded bytes for tool ids; tags rpc_b64, rpc_bj, rpc_dshape. Mock: b64 JSON tool 1, b64 light 0, b64 protobuf id 1. Files touched: browser-calibration/*, logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:32 — LOGGER v0.5.6, RPC FORMAT TAGS: parses claudeai_rpc text lines (data:/event:/bare JSON); tags rpc_ev, rpc_types, rpc_keys, rpc_shape, rpc_ln, rpc_js, rpc_st (fixed words only); a start event with a tool type counts as a tool call; turnstatus page check removed. Mock: text tool_call stream 1, light text 0, no reply text in tags. Files touched: logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
-- [Claude web session, account B] 2026-12-12 15:28 — EXPORT 15:23: +4 turn rows (140), +3 weekly ticks (117). First v0.5.5 rows: rpc stream read (bin type, text starting `d`) but no tool ids or tool_use word on the web tool turn; turnstatus shows on light turns too. Next: v0.5.6 logs the rpc text's event/type/key names. Files touched: browser-calibration/*, handoff.md, handoff-archive.md.

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Duet usage logger
 // @namespace    duet
-// @version      0.5.8
+// @version      0.6.0
 // @updateURL    https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @downloadURL  https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @description  Logs the cost of every claude.ai prompt (5h and weekly usage before/after, chat size, pause, steps, reply size) and every weekly tick. No Claude steps, no usage.
@@ -288,7 +288,7 @@
     return t.filter(Boolean);
   }
   const main = () => {
-  const V = '0.5.8';
+  const V = '0.6.0';
   const START_CTX_K = 38;          // fixed start of a chat (system prompt + tools), see the plan
   const IDLE_POLL_MS = 60_000;     // idle reading, to spot usage from other devices
   const AFTER_WAITS = [3_000, 12_000];
@@ -850,6 +850,10 @@
   // in this browser once weekly has moved 1+ point (5h used ÷ weekly rise); before that, Duet's measured 6.1
   // (2026-12-12: 5h +30.1 vs weekly +4.9 over 1h40m, 6.0–6.3 with the 0.1 rounding).
   const W_RATE_DEFAULT = 6.1;
+  // v0.6.0 (display only, no change to what is measured): costs also shown in Claude Coins. 1 coin = mean 5-hour cost of
+  // one coin-v1 action (coin/runs.csv, 2026-12-12: 0.593%). Update with coin/estimate.js --table after Monday runs.
+  const COIN_PCT = 0.593;
+  const fmtC = p => { const c = +p / COIN_PCT; return (c >= 9.95 ? c.toFixed(0) : c.toFixed(1)) + ' coin' + (Math.abs(c - 1) < 0.05 ? '' : 's'); };
   function wRate() {
     const sp = get('wspan', null), wk = get('wk', null);
     if (sp && wk && wk.w - sp.w0 >= 1 && sp.five > 0) return { r: sp.five / (wk.w - sp.w0), own: true, lo: sp.five / (wk.w - sp.w0 + 0.1), hi: sp.five / (wk.w - sp.w0 - 0.1) };
@@ -865,7 +869,8 @@
   const fmtW = x => x >= 0.095 ? x.toFixed(1) : x >= 0.0095 ? x.toFixed(2) : x > 0 ? '<0.01' : '0';
   // v0.3.1: import reminder. Imports are the only step that uses Claude usage, so the box asks for one only
   // when it is worth it: 25+ turns since the last CSV export, or 5+ turns and a day since. 'later' snoozes 6 h.
-  const IMPORT_TURNS = 25, IMPORT_MIN = 5, IMPORT_DAY_MS = 24 * 3600_000, SNOOZE_MS = 6 * 3600_000;
+  // v0.6.0: exports less often to cut the overhead of importing them (Joey, 2026-12-12): 50+ turns, or 10+ and 2 days.
+  const IMPORT_TURNS = 50, IMPORT_MIN = 10, IMPORT_DAY_MS = 2 * 24 * 3600_000, SNOOZE_MS = 6 * 3600_000;
   function importInfo() {
     const n = rows().length;
     let ex = get('exported', null);
@@ -886,19 +891,19 @@
     const w = wk ? ` <span style="opacity:.6">· W ${wk.w}%</span>` : '';
     let line = '';
     if ((logging || busy) && curEst) {
-      line = `<div>est <b>${fmtP(curEst.pct)}</b> <span style="opacity:.6">(${fmtP(curEst.lo)}–${fmtP(curEst.hi)}, ${(UsageModel.NAMES[curEst.kind] || curEst.kind).toLowerCase()}${curEst.n ? ', learned from ' + curEst.n + ' of yours' : ''})</span> · <span style="color:#5ef0ff">logging…</span></div>`;
-      if (curLive) line += `<div>live <b style="color:${curLive.kind === 'tool' ? '#ffb547' : '#5dffb0'}">${fmtP(curLive.pct)}</b> <span style="opacity:.6">(${fmtP(curLive.lo)}–${fmtP(curLive.hi)}, ${curLive.kind === 'tool' ? `tool turn · ${curLive.steps - 1} tool call${curLive.steps > 2 ? 's' : ''}` : 'light so far'}${curLive.n ? ', from ' + curLive.n + ' of yours' : ''})</span></div>`;
+      line = `<div>est <b>${fmtC(curEst.pct)}</b> <span style="opacity:.6">(${fmtP(curEst.pct)}, ${fmtP(curEst.lo)}–${fmtP(curEst.hi)}, ${(UsageModel.NAMES[curEst.kind] || curEst.kind).toLowerCase()}${curEst.n ? ', learned from ' + curEst.n + ' of yours' : ''})</span> · <span style="color:#5ef0ff">logging…</span></div>`;
+      if (curLive) line += `<div>live <b style="color:${curLive.kind === 'tool' ? '#ffb547' : '#5dffb0'}">${fmtC(curLive.pct)}</b> <span style="opacity:.6">(${fmtP(curLive.pct)}, ${fmtP(curLive.lo)}–${fmtP(curLive.hi)}, ${curLive.kind === 'tool' ? `tool turn · ${curLive.steps - 1} tool call${curLive.steps > 2 ? 's' : ''}` : 'light so far'}${curLive.n ? ', from ' + curLive.n + ' of yours' : ''})</span></div>`;
     } else if (last) {
       const has = last.cost !== '' && last.est_pct !== '' && last.est_pct != null;
       const inr = has && +last.cost >= +last.est_lo - TOL && +last.cost <= +last.est_hi + TOL;
       const tag = !has ? '' : /cut=1/.test(last.tags) ? '<span style="opacity:.6">cut</span>' : inr ? '<span style="color:#5dffb0">in range</span>' : '<span style="color:#ff6b5e">out of range</span>';
-      const a = last.cost === '' ? (last.reset ? 'reset' : '?') : fmtP(last.cost);
+      const a = last.cost === '' ? (last.reset ? 'reset' : '?') : `${fmtC(last.cost)}</b> <span style="opacity:.6">(${fmtP(last.cost)})</span><b>`;
       const wc = last.cost !== '' && +last.cost >= 0 ? ` <span style="opacity:.6" title="${(() => { const w = wRate(); return w.own ? `rate ${w.r.toFixed(2)} (${w.lo.toFixed(2)}–${w.hi.toFixed(2)}) 5h pts per weekly pt, measured here` : 'rate 6.1 5h pts per weekly pt (Duet default until weekly rises 1 pt here)'; })()}">· ≈W +${fmtW(+last.cost / wRate().r)}%</span>` : '';
       const tr = last.wtok_k !== '' && last.wtok_k != null ? tokRate() : null;
       const tk = last.wtok_k === '' || last.wtok_k == null ? '' : tr
         ? ` <span style="opacity:.6" title="token-priced: ${last.wtok_k}k weighted tokens × ${(tr.r * 1000).toFixed(2)}% per 1M (pooled over ${tr.n} of your turns, ${tr.c.toFixed(1)} pts)">· tok ${(+last.wtok_k * tr.r).toFixed(2)}%</span>`
         : ` <span style="opacity:.6" title="weighted tokens; a % appears once your clean turns add up to 2 points">· ${last.wtok_k}k tok</span>`;
-      line = `<div>last: <b>${a}</b>${tk}${last.est_pct !== '' && last.est_pct != null ? ` vs est ${fmtP(last.est_pct)}` : ''} ${tag}${wc}</div>`;
+      line = `<div>last: <b>${a}</b>${tk}${last.est_pct !== '' && last.est_pct != null ? ` vs est ${fmtC(last.est_pct)}` : ''} ${tag}${wc}</div>`;
     }
     const im = importInfo();
     const rem = im.due ? `<div style="color:#ffb547;margin-top:2px">Import due: ${im.fresh} new turns. Click <b>CSV</b> + <b>weekly CSV</b>, then in a fresh chat say "import my Duet export". <button data-a="later">later</button></div>` : '';

@@ -3,20 +3,25 @@
 **On:** `Claude Coin enable` (in any chat that has this repo added or referenced). **Off:** `Claude Coin disable`.
 Asked for by Joey, 2026-12-12 15:39.
 
-## What Joey sees
-For every prompt while the mode is on, Claude replies first with one line and a yes/no menu, and does nothing else yet:
+## What Joey sees (v2, Joey 2026-12-12 15:55: minimal overhead)
+Every reply starts with one short line, and Claude goes straight on unless the task is **big**:
 
 ```
-Estimate 1.1 coins (0.68% of 5-hour limit) · range 0.7–1.4 · web search
+~0.5 coins (0.29%)                                  ← small: Claude just does it, same turn
+Estimate 2.4 coins (1.4% of 5-hour limit) · range 1.4–4.4 · repo task, ~4 tools
 
-Continue? yes / no
+Continue? yes / no                                   ← big: Claude stops and waits for a typed yes
 ```
 
+- **Big = estimate of 2 coins or more** (≈1.2% of the 5-hour limit): a web page or document, a repo task with
+  several reads or edits, anything with 3+ tool steps, a video. Plain answers, follow-ups and a single web search are
+  under it. Also stop whenever the top of the range passes 10% (≈17 coins), as always.
 - **Coins** = Claude Coins: 1 coin = the 5-hour cost of one coin-v1 action (coin/TEST.md), **0.59% of the 5-hour
-  limit** as of 2026-12-12 (15 actions, 1 run). `coin/estimate.js` recomputes it from coin/runs.csv, so it follows
-  the Monday runs.
+  limit** as of 2026-12-12 (15 actions, 1 run). `coin/estimate.js` recomputes it from coin/runs.csv.
 - **Brackets** = the same estimate as a % of the **5-hour limit** (not the weekly limit).
-- **Yes** → do the task normally. **No** → don't do it; ask what to change (often a cheaper way, e.g. no web search).
+- **Yes** → do the task. **No** → don't; ask what to change (often a cheaper way, e.g. no web search).
+- **The Usage box (logger v0.6.0+) shows coins too**: `est` before/at send, `live` while the reply runs, `last:`
+  after. That works in every chat, repo or not, at zero usage; Claude's line adds what only Claude knows: its plan.
 
 ## How Claude does it (keep it cheap: the estimate must cost far less than the task)
 1. **At `Claude Coin enable`:** run `node coin/estimate.js --table` once (clone the repo first if it isn't in the
@@ -31,14 +36,16 @@ Continue? yes / no
    - Several tool steps planned → use the live rows (`2+ / 3+ / 4+ / 8+ steps`) by planned step count, and take the
      higher of that and the kind row.
    - Chat longer than ~40k tokens → add 0.7 coin per 100k tokens above 40k.
-   Write the line in the format above, rounding coins to 0.1 and % to 2 decimals, with the range in coins.
-3. **Menu: typed, never AskUserQuestion** (Joey, 2026-12-12 15:49). End the reply with `Continue? yes / no` on its
-   own line and stop; do the task in the next turn after Joey types yes. A menu ends the logged turn at the menu, so
+   Under 2 coins: write only `~N coins (x%)` as the first line and carry on in the same reply.
+   2 coins or more: write the full `Estimate …` line, rounding coins to 0.1 and % to 2 decimals, range in coins.
+3. **Menu (big tasks only): typed, never AskUserQuestion** (Joey, 2026-12-12 15:49). End the reply with
+   `Continue? yes / no` on its own line and stop; do the task in the next turn after Joey types yes. A menu ends the logged turn at the menu, so
    the work after "yes" got no logger row (export 15:47: animation estimated 7.2 coins, really ~3.9, unseen). Typed
    replies give the estimate turn and the work turn their own rows. The extra turn costs ~0.2–0.5 coins.
 4. Over **10% of the 5-hour limit** (≈17 coins) → also say so plainly (standing warn-and-wait rule).
-5. Skip the estimate for: the yes/no answer itself, `Claude Coin disable`, and one-word acknowledgements.
-6. The mode lasts for the chat. It's not remembered in other chats; for "Closing Now", note in the next-chat prompt
+5. Exports: process them in one go (fewest tool calls) every 2–3 days or ~50 prompts; the box reminds Joey.
+6. Skip the estimate for: the yes/no answer itself, `Claude Coin disable`, and one-word acknowledgements.
+7. The mode lasts for the chat. It's not remembered in other chats; for "Closing Now", note in the next-chat prompt
    if Joey wants it on again.
 
 ## How good is it (say so if asked)
