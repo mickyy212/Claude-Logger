@@ -1,79 +1,79 @@
 {
- "made": "2026-12-12T20:34:52.552Z",
- "rows": 68,
+ "made": "2026-12-12T20:45:30.230Z",
+ "rows": 73,
  "alpha": 0.2,
  "tol": 0.05,
  "best_baseline": "baseline: median",
  "card": [
   {
    "model": "NEW (per kind)",
-   "n": 68,
-   "in_range_pct": 74,
-   "avg_width": 2.22,
-   "interval_score": 6.21,
-   "avg_miss": 0.93,
+   "n": 73,
+   "in_range_pct": 73,
+   "avg_width": 2.05,
+   "interval_score": 6.26,
+   "avg_miss": 0.95,
    "usage_above_range_pct": 32,
-   "heavy_in_range": "15/26"
+   "heavy_in_range": "16/28"
   },
   {
    "model": "OLD (shipped before)",
-   "n": 68,
+   "n": 73,
    "in_range_pct": 32,
-   "avg_width": 0.35,
-   "interval_score": 7.99,
-   "avg_miss": 0.93,
-   "usage_above_range_pct": 62,
-   "heavy_in_range": "0/26"
+   "avg_width": 0.39,
+   "interval_score": 8.14,
+   "avg_miss": 0.96,
+   "usage_above_range_pct": 61,
+   "heavy_in_range": "0/28"
   },
   {
    "model": "LIVE (logger at send)",
-   "n": 49,
+   "n": 54,
    "in_range_pct": 59,
-   "avg_width": 1.04,
-   "interval_score": 8.22,
-   "avg_miss": 1.08,
-   "usage_above_range_pct": 49,
-   "heavy_in_range": "5/20"
+   "avg_width": 1.09,
+   "interval_score": 8.19,
+   "avg_miss": 1.1,
+   "usage_above_range_pct": 46,
+   "heavy_in_range": "7/22"
   },
   {
    "model": "LIVE (during reply)",
-   "n": 17,
-   "in_range_pct": 41,
-   "avg_width": 1.38,
-   "interval_score": 3.41,
-   "avg_miss": 0.59,
-   "usage_above_range_pct": 12,
-   "heavy_in_range": "5/7"
+   "n": 22,
+   "in_range_pct": 45,
+   "avg_width": 1.43,
+   "interval_score": 3.2,
+   "avg_miss": 0.58,
+   "usage_above_range_pct": 9,
+   "heavy_in_range": "7/9"
   },
   {
    "model": "baseline: median",
-   "n": 68,
-   "in_range_pct": 88,
-   "avg_width": 2.28,
-   "interval_score": 5.73,
-   "avg_miss": 0.91,
-   "usage_above_range_pct": 31,
-   "heavy_in_range": "18/26"
+   "n": 73,
+   "in_range_pct": 89,
+   "avg_width": 2.2,
+   "interval_score": 5.46,
+   "avg_miss": 0.9,
+   "usage_above_range_pct": 29,
+   "heavy_in_range": "20/28"
   },
   {
    "model": "baseline: last turn",
-   "n": 68,
-   "in_range_pct": 40,
-   "avg_width": 0.56,
-   "interval_score": 13.06,
-   "avg_miss": 1.38,
-   "usage_above_range_pct": 57,
-   "heavy_in_range": "5/26"
+   "n": 73,
+   "in_range_pct": 41,
+   "avg_width": 0.55,
+   "interval_score": 12.47,
+   "avg_miss": 1.33,
+   "usage_above_range_pct": 55,
+   "heavy_in_range": "7/28"
   },
   {
    "model": "baseline: fixed 0–0.45",
-   "n": 68,
-   "in_range_pct": 56,
+   "n": 73,
+   "in_range_pct": 55,
    "avg_width": 0.45,
-   "interval_score": 8.26,
-   "avg_miss": 0.95,
+   "interval_score": 8.06,
+   "avg_miss": 0.93,
    "usage_above_range_pct": 68,
-   "heavy_in_range": "2/26"
+   "heavy_in_range": "2/28"
   }
  ]
 }

@@ -1,5 +1,5 @@
 # Duet usage meter — handoff (one page)
-Updated 2026-12-12 15:47 ET (account B). **New account taking over? Read TAKEOVER.md first.** Keep this file to about one page: every session reads it first. Full history, old
+Updated 2026-12-12 15:50 ET (account B). **New account taking over? Read TAKEOVER.md first.** Keep this file to about one page: every session reads it first. Full history, old
 rules and every past measurement are in `handoff-archive.md`; open it only for a specific detail.
 
 ## STANDING RULES
@@ -73,6 +73,11 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
   from v0.5.0/0.5.1 are end-of-reply only: grade them apart (score.js doesn't yet). Built-in browser can't run JS on
   claude.ai, so the real stream format is unverified.
 
+- **Export 15:44 (first v0.5.8 rows, 6):** live tool id caught early on every turn (4–9 s of 8–91 s; livesrc=rpc).
+  On the 6 real rpc rows: 3 in range, 3 **below** (one quick tool call such as a Bash line or AskUserQuestion menu
+  costs 0.1–0.3, but band 2 says 0.33–1.96). Fix idea: band 2 low end ~0.1. Scorecard 73 trusted: **LIVE during reply
+  3.20 BEATS median 5.46 on 22 rows** (mixes old end-of-reply rows). tokens r=0.85, 21.4% per 1M weighted (24 rows).
+  Claude Coin mode's yes/no menu (AskUserQuestion) ends the logged turn at the menu: the work after "yes" isn't its own row (check next export).
 - **Export 15:34 (first v0.5.7 rows, 2): LIVE ESTIMATE WORKS.** Quebec weather tool turn: tool id found at **3 s of a
   29 s reply**, livesrc=rpc, live tool estimate shown at 7 s. Payload = data: lines of base64 protobuf (rpc_b64=28,
   rpc_bj=0). Light turn stayed light, but its row read the next turn's rpc counts (cut turn) → fixed in v0.5.8.
@@ -129,6 +134,7 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
 
 ## CHANGELOG
 Newest first. Keep the last ~10 lines here; move older ones to the top of the CHANGELOG in handoff-archive.md.
+- [Claude web session, account B] 2026-12-12 15:50 — EXPORT 15:44: +7 turn rows (154), +8 weekly ticks (130). First v0.5.8 rows: live tool id caught at 4–9 s on all; 3/6 rpc rows in range, 3 below (cheap single tool call). LIVE during reply beats the median (3.20 vs 5.46, 22 rows). Coin-mode menu may cut the logged turn. Files touched: browser-calibration/*, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:47 — CLAUDE COIN MODE: `Claude Coin enable` gives every prompt an estimate in Claude Coins with the % of the 5-hour limit in brackets, then a Continue yes/no menu. coin/estimate.js (--table, or one prompt with --kind/--followup/--ctx) uses UsageModel + trusted rows; 1 coin = mean 5h cost of coin-v1 actions in coin/runs.csv (0.593% now). Claude picks the row from its own plan, not keywords. Merged duplicate NEXT item. Files touched: coin/estimate.js, coin/COIN-MODE.md, CLAUDE.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:37 — CLOSING NOW: v0.5.8 live in Joey's Tampermonkey. No chat-only reminders were set in this chat (Monday coin check task trig_01Bx3XiEFo7MYC6LUbYjSgWa already standalone). Files touched: handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:42 — EXPORT 15:34 + LOGGER v0.5.8: +3 turn rows, +2 weekly ticks. First real v0.5.7 rows: live estimate WORKS (tool id seen 3 s into a 29 s reply, livesrc=rpc; base64 protobuf payload). v0.5.8: a cut turn keeps its own rpc counts (copied at the next send). Next: normal use, then freeze the logger. Files touched: browser-calibration/*, logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
@@ -138,4 +144,3 @@ Newest first. Keep the last ~10 lines here; move older ones to the top of the CH
 - [Claude web session, account B] 2026-12-12 15:25 — LOGGER v0.5.5, RPC READER: the live estimate reads claudeai_rpc replies (sse or bin) as bytes and counts new tool-use ids; history ids ignored; turnstatus element as page fallback; tags rpc=, rpc_ct/kb/fr/f0/ids/kw/s, status_s, livesrc=rpc|status. Mock (Playwright, claude.ai routed): binary framed reply 2 tools, SSE 1, light 0, repeated history 0; full script loads clean. Files touched: logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:18 — EXPORT 15:15: +6 turn rows (136), +4 weekly ticks (114). First v0.5.4 rows: hook=ok, reply seen as a POST to claudeai_rpc (sse or bin) but no tool found in it; live still from data at end. tokens.js r=0.82 on 12 rows. Scorecard 61 trusted, median still best. Files touched: browser-calibration/*, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:14 — SHORT START REPLIES RULE: Joey wants the first reply of a new chat kept short. Added to STANDING RULES and CLAUDE.md. Files touched: CLAUDE.md, handoff.md, handoff-archive.md.
-- [Claude web session, account B] 2026-12-12 15:20 — EXPORT 14:57 + LOGGER v0.5.4: +5 turn rows (130), +4 weekly ticks (110). First v0.5.3 rows: false tool call fixed, but hook=lost on all and no reply request seen (only telemetry). v0.5.4: iframe fetch wrapped, window.fetch re-wrapped, res1..4 from PerformanceObserver, wk=/sw=/dom= tags; mock page (iframe fetch + telemetry swap) reproduces the real v0.5.3 result and v0.5.4 catches the stream at 4 s. Files touched: browser-calibration/*, logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
