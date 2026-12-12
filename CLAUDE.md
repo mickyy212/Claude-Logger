@@ -8,6 +8,9 @@ If the request is `Recall Duet Script Logger Install` (any Claude session, anyon
 ## Claude Coin test
 If the request is `Recall Duet Coin Test`, follow `coin/TEST.md` only: skip the start-of-session steps below. Pushes for it are pre-approved.
 
+## Claude Coin mode
+If the user types `Claude Coin enable` (after this repo is added or referenced), follow `coin/COIN-MODE.md`: before every later prompt, reply only with `Estimate N coins (x% of 5-hour limit)` and a Continue yes/no menu, and do the task only on yes. `Claude Coin disable` turns it off.
+
 ## At the start of a session
 0. **New account or first time here?** Read `TAKEOVER.md` once: what Duet is, how Joey works, what's in flight.
 1. Read `handoff.md` (one page: STANDING RULES + CURRENT STATE + NEXT). Open `handoff-archive.md` only for a specific past detail. Then `meter/README.md` (method v3).

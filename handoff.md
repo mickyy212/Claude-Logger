@@ -1,5 +1,5 @@
 # Duet usage meter — handoff (one page)
-Updated 2026-12-12 15:37 ET (account B). Chat closed at 15:37 (Closing Now). **New account taking over? Read TAKEOVER.md first.** Keep this file to about one page: every session reads it first. Full history, old
+Updated 2026-12-12 15:47 ET (account B). **New account taking over? Read TAKEOVER.md first.** Keep this file to about one page: every session reads it first. Full history, old
 rules and every past measurement are in `handoff-archive.md`; open it only for a specific detail.
 
 ## STANDING RULES
@@ -22,6 +22,8 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
   Chrome on Joey's computer). If it fails, tell Joey and redo it that week. See coin/TEST.md.
 - **Star Sovereign workers** (Goofy, Alex): ETA logging is off unless Joey turns on ETA mode; they read only
   STAR-SOVEREIGN-REF.md. Their Star Sovereign work always needs Joey's permission.
+- **Claude Coin mode** (Joey, 2026-12-12 15:39): `Claude Coin enable` → before every prompt reply only
+  `Estimate N coins (x% of 5-hour limit)` + Continue yes/no; do the task on yes. `Claude Coin disable` stops it. See coin/COIN-MODE.md.
 - **Per export**: `node logger/import.js <csv>` → `node logger/score.js` → `node logger/tokens.js` → commit →
   `node browser-calibration/batches.js` → commit batches.json → push both branches.
 
@@ -123,10 +125,11 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
 3. Find why tool turns show tiny tok_new_k (conversation JSON with render_all_tools=true) and fix turnTokens.
 4. Score the live estimate once 20+ trusted rows have it (v0.5.3+ rows only; older live rows are end-of-reply or
    page-only).
-5. Once the live estimate works: freeze the logger ~2 weeks (Maude fix 3); tag Duet-building chats `meta=1`.
+5. Claude Coin mode (coin/COIN-MODE.md): when Joey uses it, compare its estimates with the logger's real cost.
 
 ## CHANGELOG
 Newest first. Keep the last ~10 lines here; move older ones to the top of the CHANGELOG in handoff-archive.md.
+- [Claude web session, account B] 2026-12-12 15:47 — CLAUDE COIN MODE: `Claude Coin enable` gives every prompt an estimate in Claude Coins with the % of the 5-hour limit in brackets, then a Continue yes/no menu. coin/estimate.js (--table, or one prompt with --kind/--followup/--ctx) uses UsageModel + trusted rows; 1 coin = mean 5h cost of coin-v1 actions in coin/runs.csv (0.593% now). Claude picks the row from its own plan, not keywords. Merged duplicate NEXT item. Files touched: coin/estimate.js, coin/COIN-MODE.md, CLAUDE.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:37 — CLOSING NOW: v0.5.8 live in Joey's Tampermonkey. No chat-only reminders were set in this chat (Monday coin check task trig_01Bx3XiEFo7MYC6LUbYjSgWa already standalone). Files touched: handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:42 — EXPORT 15:34 + LOGGER v0.5.8: +3 turn rows, +2 weekly ticks. First real v0.5.7 rows: live estimate WORKS (tool id seen 3 s into a 29 s reply, livesrc=rpc; base64 protobuf payload). v0.5.8: a cut turn keeps its own rpc counts (copied at the next send). Next: normal use, then freeze the logger. Files touched: browser-calibration/*, logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:38 — EXPORT 15:28 + LOGGER v0.5.7: +4 turn rows (144), +2 weekly ticks (119). v0.5.6 rows: rpc data: lines are not JSON and start with letters (base64). v0.5.7 base64-decodes them, parses decoded JSON (types/keys/tool starts) or scans decoded bytes for tool ids; tags rpc_b64, rpc_bj, rpc_dshape. Mock: b64 JSON tool 1, b64 light 0, b64 protobuf id 1. Files touched: browser-calibration/*, logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
@@ -136,4 +139,3 @@ Newest first. Keep the last ~10 lines here; move older ones to the top of the CH
 - [Claude web session, account B] 2026-12-12 15:18 — EXPORT 15:15: +6 turn rows (136), +4 weekly ticks (114). First v0.5.4 rows: hook=ok, reply seen as a POST to claudeai_rpc (sse or bin) but no tool found in it; live still from data at end. tokens.js r=0.82 on 12 rows. Scorecard 61 trusted, median still best. Files touched: browser-calibration/*, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:14 — SHORT START REPLIES RULE: Joey wants the first reply of a new chat kept short. Added to STANDING RULES and CLAUDE.md. Files touched: CLAUDE.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:20 — EXPORT 14:57 + LOGGER v0.5.4: +5 turn rows (130), +4 weekly ticks (110). First v0.5.3 rows: false tool call fixed, but hook=lost on all and no reply request seen (only telemetry). v0.5.4: iframe fetch wrapped, window.fetch re-wrapped, res1..4 from PerformanceObserver, wk=/sw=/dom= tags; mock page (iframe fetch + telemetry swap) reproduces the real v0.5.3 result and v0.5.4 catches the stream at 4 s. Files touched: browser-calibration/*, logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
-- [Claude web session, account B] 2026-12-12 15:05 — LOGGER v0.5.3, LIVE ESTIMATE SOURCE FIX: network hook moved to document-start; wraps fetch + XMLHttpRequest, notes EventSource/WebSocket; reads any same-origin event-stream; page fallback ignores tooltips and text lines, needs two polls; diagnostic tags hook=, net1..4=, sse_ev/tool/types/blk (no text; import.js accepts them). Mock page (keeps its own fetch): v0.5.2 reproduced both real faults (no stream; light turn called tool at 2 s); v0.5.3 saw the tool from the stream at 4 s of 16 s and kept the light turn light. Files touched: logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
