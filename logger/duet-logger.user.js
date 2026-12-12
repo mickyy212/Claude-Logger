@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Duet usage logger
 // @namespace    duet
-// @version      0.5.3
+// @version      0.5.4
 // @updateURL    https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @downloadURL  https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @description  Logs the cost of every claude.ai prompt (5h and weekly usage before/after, chat size, pause, steps, reply size) and every weekly tick. No Claude steps, no usage.
@@ -36,7 +36,8 @@
     try {
       const u = new URL(url, location.href);
       if (u.host !== location.host) return 'ext';
-      return u.pathname.split('/').filter(Boolean).map(g => /^[a-z_]{1,30}$/.test(g) ? g : 'X').join('.').slice(0, 120) || 'root';
+      // v0.5.4: hyphenated words (cdn-cgi) and v1-style versions are kept; anything with other digits stays X
+      return u.pathname.split('/').filter(Boolean).map(g => /^[a-z][a-z_-]{0,29}$/.test(g) ? g.replace(/-/g, '_') : /^v\d{1,2}$/.test(g) ? g : 'X').join('.').slice(0, 120) || 'root';
     } catch { return 'bad'; }
   };
   const ctKind = ct => !ct ? 'none' : /event-stream/i.test(ct) ? 'sse' : /json/i.test(ct) ? 'json' : /^text\//i.test(ct) ? 'text' : 'bin';
@@ -62,27 +63,65 @@
       }
     } catch { } finally { stream.done = true; }
   }
-  try {
-    const orig = W.fetch;
-    if (orig && !orig.__duet) {
+  // v0.5.4: export 14:57 (first v0.5.3 rows) showed hook=lost on every row and no reply request at all, only
+  // telemetry (event_logging, rum): something replaces window.fetch after us and the reply goes another way.
+  // So: (1) any window's fetch can be wrapped, and nested wrappers note a request once (depth guard);
+  // (2) window.fetch is re-wrapped whenever it stops being ours (rewrap=n); (3) a fetch taken from a same-origin
+  // iframe is wrapped too (how=ifr); (4) the browser's own resource list (PerformanceObserver) names every request
+  // this page made, whatever fetch it used (res1..res4), so the reply request shows up even if no hook sees it;
+  // (5) Workers and a service worker are noted (wk=, sw=).
+  let depth = 0, rewraps = 0;
+  function wrapFetch(win, how) {
+    try {
+      const orig = win.fetch; if (!orig || orig.__duet) return orig && orig.__duet ? orig : null;
       const wrapped = function (input, init) {
-        const p = orig.apply(this, arguments);
+        if (depth > 0) return orig.apply(this, arguments);
+        depth++; let p;
+        try { p = orig.apply(this, arguments); } finally { depth--; }
         try {
           const url = typeof input === 'string' ? input : (input && input.url) || String(input || '');
           const m = (init && init.method) || (input && input.method) || 'GET';
-          p.then(r => {
+          Promise.resolve(p).then(r => {
             try {
               const ct = ctKind(r && r.headers && r.headers.get('content-type'));
-              note('fetch', m, url, ct);
+              note(how, m, url, ct);
               if (ct === 'sse' && r.ok && r.body && safePath(url) !== 'ext') { startStream(); readStream(r.clone()); }
             } catch { }
           }).catch(() => { });
         } catch { }
         return p;
       };
-      wrapped.__duet = true; W.fetch = wrapped; hookedFetch = wrapped; hookState = 'ok';
+      wrapped.__duet = true; win.fetch = wrapped; return wrapped;
+    } catch (e) { return null; }
+  }
+  hookedFetch = wrapFetch(W, 'fetch'); if (hookedFetch) hookState = 'ok';
+  const rewrapCheck = () => { try { if (hookState === 'ok' && W.fetch && !W.fetch.__duet) { const w = wrapFetch(W, 'fetch2'); if (w) { hookedFetch = w; rewraps++; } } } catch { } };
+  setInterval(rewrapCheck, 1000);
+  try {
+    const IP = W.HTMLIFrameElement && W.HTMLIFrameElement.prototype, d = IP && Object.getOwnPropertyDescriptor(IP, 'contentWindow');
+    if (d && d.get && !IP.__duet) {
+      Object.defineProperty(IP, 'contentWindow', { configurable: true, enumerable: d.enumerable, get() { const win = d.get.call(this); try { if (win) wrapFetch(win, 'ifr'); } catch { } return win; } });
+      IP.__duet = true;
     }
-  } catch (e) { console.warn('[Duet] fetch hook off', e); }
+  } catch { }
+  const resLog = [];  // { t, path, kind } from the browser's resource timing
+  try {
+    new W.PerformanceObserver(list => {
+      for (const e of list.getEntries()) {
+        const path = safePath(e.name); if (path === 'ext' || !/^api\./.test(path)) continue;
+        resLog.push({ t: performance.timeOrigin + e.startTime, path, kind: word(e.initiatorType) || 'other', ms: Math.round(e.duration) });
+        if (resLog.length > 400) resLog.splice(0, 100);
+      }
+    }).observe({ type: 'resource', buffered: true });
+  } catch { }
+  const workers = new Set();
+  for (const name of ['Worker', 'SharedWorker']) {
+    try {
+      const C = W[name]; if (!C || C.__duet) continue;
+      const P = new Proxy(C, { construct(T, args) { try { workers.add(safePath(String(args[0] || ''))); } catch { } return Reflect.construct(T, args); } });
+      P.__duet = true; W[name] = P;
+    } catch { }
+  }
   try {
     const X = W.XMLHttpRequest && W.XMLHttpRequest.prototype;
     if (X && !X.__duet) {
@@ -126,13 +165,21 @@
     for (const e of netLog.filter(e => e.t >= t0 - 1500 && e.path !== 'ext' && pri(e) < 3).sort((a, b) => pri(a) - pri(b))) {
       const k = `${e.how}-${e.m}-${e.path}-${e.ct}`; if (keys.has(k)) continue; keys.add(k); seen.push(k); if (seen.length >= 4) break;
     }
-    const t = [`hook=${hook}`, ...seen.map((k, i) => `net${i + 1}=${k}`)];
+    const t = [`hook=${hook}`, rewraps ? `rewrap=${rewraps}` : '', ...seen.map((k, i) => `net${i + 1}=${k}`)];
+    // resource list: api requests that started in this turn, longest first (a streamed reply runs longest)
+    const rk = new Set(), res = [];
+    for (const e of resLog.filter(e => e.t >= t0 - 1500).sort((a, b) => b.ms - a.ms)) {
+      const k = `${e.kind}-${e.path}`; if (rk.has(k)) continue; rk.add(k); res.push(`${k}-${Math.round(e.ms / 1000)}s`); if (res.length >= 4) break;
+    }
+    t.push(...res.map((k, i) => `res${i + 1}=${k}`));
+    if (workers.size) t.push(`wk=${[...workers].slice(0, 3).join('.').slice(0, 80)}`);
+    try { t.push(`sw=${W.navigator.serviceWorker && W.navigator.serviceWorker.controller ? 1 : 0}`); } catch { }
     if (stream.t0 >= t0 - 1500) t.push(`sse_ev=${stream.ev}`, `sse_tool=${stream.tools}`, stream.types.size ? `sse_types=${[...stream.types].join('.')}` : '', stream.blk.size ? `sse_blk=${[...stream.blk].join('.')}` : '');
     return t.filter(Boolean);
   }
 
   const main = () => {
-  const V = '0.5.3';
+  const V = '0.5.4';
   const START_CTX_K = 38;          // fixed start of a chat (system prompt + tools), see the plan
   const IDLE_POLL_MS = 60_000;     // idle reading, to spot usage from other devices
   const AFTER_WAITS = [3_000, 12_000];
@@ -269,6 +316,13 @@
     const els = el.querySelectorAll(TOOL_EL).length;
     const btn = [...el.querySelectorAll('button, summary, [role="button"]')].filter(b => { const t = (b.innerText || '').trim().split('\n')[0]; return t.length < 120 && TOOL_LINE.test(t); }).length;
     return Math.max(els, btn) + 1;
+  }
+  // v0.5.4: which data-testid names this turn's reply holds (fixed UI words, no text), so the next export shows how
+  // claude.ai marks tool rows: the stricter v0.5.3 page check missed a web search turn (export 14:57, egjytx t6).
+  function domTag(at) {
+    const el = lastReply(at); if (!el) return '';
+    const ids = new Set(); for (const x of el.querySelectorAll('[data-testid]')) { const w = word(x.getAttribute('data-testid').replace(/-/g, '_')); if (w) ids.add(w); if (ids.size >= 8) break; }
+    return ids.size ? `dom=${[...ids].join('.').slice(0, 120)}` : 'dom=none';
   }
   const replyStats = () => replyStatsAt(-1);
   function replyStatsAt(at) {
@@ -628,7 +682,7 @@
       late_delta: early && after ? +(after.pct - early.pct).toFixed(2) : '',
       secs, steps_est: cs ? cs.steps : rs.steps, reply_chars: cs ? cs.chars : rs.chars, artifact: rs.artifact, attachments: attach,
       ...feats, other_usage: idleMoved ? 1 : 0, reset,
-      tags: [get('tags', ''), wasCut ? 'cut=1' : '', wasCut && cs ? 'part=1' : '', !text.trim() ? 'files_only=1' : '', `src=${src}`, liveSrc ? `livesrc=${liveSrc}` : '', ...netTags(t0)].filter(Boolean).join(';'),
+      tags: [get('tags', ''), wasCut ? 'cut=1' : '', wasCut && cs ? 'part=1' : '', !text.trim() ? 'files_only=1' : '', `src=${src}`, liveSrc ? `livesrc=${liveSrc}` : '', ...netTags(t0), domTag(wasCut ? n0 : -1)].filter(Boolean).join(';'),
       w_before: before && before.week != null ? before.week : '', w_after: after && after.week != null ? after.week : '',
       w_cost: before && after && before.week != null && after.week != null && after.week >= before.week - 0.05
         ? +(after.week - before.week).toFixed(2) : '',
