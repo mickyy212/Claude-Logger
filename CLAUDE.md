@@ -9,7 +9,7 @@ If the request is `Recall Duet Script Logger Install` (any Claude session, anyon
 If the request is `Recall Duet Coin Test`, follow `coin/TEST.md` only: skip the start-of-session steps below. Pushes for it are pre-approved.
 
 ## At the start of a session
-1. Read `handoff.md` (STANDING RULES + RESUME HERE), then `meter/README.md` (method v3).
+1. Read `handoff.md` (one page: STANDING RULES + CURRENT STATE + NEXT). Open `handoff-archive.md` only for a specific past detail. Then `meter/README.md` (method v3).
 2. Make sure the dashboard is running: `GET http://127.0.0.1:3457/api/data`. If it isn't, start it detached so it outlives the session:
    `Start-Process node -ArgumentList "$env:USERPROFILE\duet-meter\server.js" -WindowStyle Hidden`
    The live copy runs from `%USERPROFILE%\duet-meter` (it has the `data/` logs). `meter/` in this repo is the published copy of the code.
@@ -23,8 +23,8 @@ If the request is `Recall Duet Coin Test`, follow `coin/TEST.md` only: skip the 
 - Warn the user and wait before anything whose upper range is over 10% of the 5-hour limit (raised from 5% by Joey, 2026-12-11 14:45).
 - New-chat rule: suggest a fresh session once the chat passes ~60 messages, or when a short reply costs 1%+ (context over ~150k tokens makes every step expensive).
 - **The repo is public.** Never commit `data/`, `state/`, prompt text, usernames or emails. Show the user the staged diff and get a yes before every push, unless the user has said "permission granted" for pushing (then push without asking again, also in later sessions).
-- Push to both `claude/project-thread-w7kn1k` (the default branch) and `main`, keeping them identical. Add a changelog line to `handoff.md` in the existing style.
+- Push to both `claude/project-thread-w7kn1k` (the default branch) and `main`, keeping them identical. Add a changelog line at the top of `handoff.md`'s CHANGELOG, in the existing style, and keep that file to about one page (move older lines to `handoff-archive.md`).
 - **Browser calibration:** if the user says `start <piece>`, `mid` or `done <piece> [model]`, run `node browser-calibration/run.js <same words>` and reply with its output only: no prediction call, no other reads (see "FOR CLAUDE CODE" in `browser-calibration/WORKFLOW.md`). Pushes from `done` are pre-approved.
 - When the predictor code in `%USERPROFILE%\duet-meter` changes, copy it into `meter/` (without `data/` or `state/`).
-- **Tracker mode (HARD RULE)** while Tracker is on, EVERY turn: (1) FIRST action, before anything else that uses usage = 'before' reading; (2) address the prompt; (3) LAST action = 'after' reading; (4) end the reply with a small box `P <predicted %> · A <actual %>` (A = after − before for this turn). No exceptions, also for one-line replies. See "TRACKER MODE" in `browser-calibration/WORKFLOW.md`.
+- **Tracker mode is RETIRED** (2026-12-12, Maude review fix 8): the logger measures every turn at zero usage, and Tracker cost two readings per turn. If the user says "Tracker On", remind them and ask before doing it. The old rule is in `handoff-archive.md` and `browser-calibration/WORKFLOW.md`.
 - **Test chats:** rename any new claude.ai chat opened for a test to `delete`, only after the test is done and its after-reading is taken, so Joey can remove it later. Never rename Joey's real chats.

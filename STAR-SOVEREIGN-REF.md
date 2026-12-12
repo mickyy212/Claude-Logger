@@ -41,6 +41,8 @@ Joey turns it on with something like "ETA mode on" (naming the repo if it matter
 
 ## Tracker mode
 
+**RETIRED 2026-12-12:** the Duet logger now measures every turn at zero usage, so Tracker mode is no longer used. If Joey says "Tracker On", remind him of this and ask before doing it. The text below is kept for reference.
+
 Joey turns it on with "Tracker On", off with "Tracker Off". It is read-only usage tracking, and it
 needs a way to read claude.ai's usage page (Claude in Chrome). If this chat has no such browser tool,
 say so in one line and do not improvise a substitute.
