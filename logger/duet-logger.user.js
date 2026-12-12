@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Duet usage logger
 // @namespace    duet
-// @version      0.5.1
+// @version      0.5.2
 // @updateURL    https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @downloadURL  https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @description  Logs the cost of every claude.ai prompt (5h and weekly usage before/after, chat size, pause, steps, reply size) and every weekly tick. No Claude steps, no usage.
@@ -12,6 +12,7 @@
 // @grant        GM_download
 // @grant        GM_setClipboard
 // @grant        GM_xmlhttpRequest
+// @grant        unsafeWindow
 // @connect      raw.githubusercontent.com
 // ==/UserScript==
 // Phase 1 of predictive-system-plan.md. Prompt TEXT stays in this browser (GM storage) for
@@ -20,7 +21,7 @@
 
 (() => {
   'use strict';
-  const V = '0.5.1';
+  const V = '0.5.2';
   const START_CTX_K = 38;          // fixed start of a chat (system prompt + tools), see the plan
   const IDLE_POLL_MS = 60_000;     // idle reading, to spot usage from other devices
   const AFTER_WAITS = [3_000, 12_000];
@@ -172,6 +173,45 @@
   // v0.1.4: a turn cut short by a quick next send finds its own reply in the data: its prompt is the newest
   // human message, or the one before it once the next prompt (nextText) has landed. A reply still
   // streaming gives the steps so far (tag part=1).
+  // v0.5.2: the live estimate in v0.5.0 read the conversation data, which claude.ai only fills in once the reply has
+  // ended (export 12 Dec 14:28: the first tool call was seen at 60 of 63 s, 33/33, 65/67, 92/96, 15/15). Now the
+  // reply's own stream is read as it arrives: the page's fetch is wrapped and a copy (clone) of each completion
+  // response is read for content_block_start events of tool_use / server_tool_use type. The page reads the original
+  // untouched. If claude.ai changes the stream, the page's tool rows (replyStatsAt) and the data are the backups.
+  const stream = { t0: 0, tools: 0, outChars: 0, done: true, seen: 0 };
+  try {
+    const W = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window, orig = W.fetch;
+    if (orig && !orig.__duet) {
+      const wrapped = function (input, init) {
+        const p = orig.apply(this, arguments);
+        try {
+          const url = typeof input === 'string' ? input : (input && input.url) || '';
+          if (/\/(retry_)?completion\b/.test(url)) {
+            Object.assign(stream, { t0: Date.now(), tools: 0, outChars: 0, done: false });
+            p.then(r => { if (r && r.ok && r.body) readStream(r.clone()); else stream.done = true; }).catch(() => { stream.done = true; });
+          }
+        } catch { }
+        return p;
+      };
+      wrapped.__duet = true; W.fetch = wrapped;
+    }
+  } catch (e) { console.warn('[Duet] stream hook off', e); }
+  async function readStream(r) {
+    try {
+      const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
+      for (;;) {
+        const { value, done } = await rd.read(); if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i; while ((i = buf.indexOf('\n')) >= 0) {
+          const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+          if (!line.startsWith('data:')) continue;
+          let ev; try { ev = JSON.parse(line.slice(5)); } catch { continue; }
+          if (ev.type === 'content_block_start' && ev.content_block && /tool_use$/.test(ev.content_block.type || '')) { stream.tools++; stream.seen++; }
+          else if (ev.type === 'content_block_delta' && ev.delta) stream.outChars += (ev.delta.text || ev.delta.thinking || ev.delta.partial_json || '').length;
+        }
+      }
+    } catch { } finally { stream.done = true; }
+  }
   async function convPath() {
     const id = chatId(); if (id === 'new') return null;
     const o = await getOrg();
@@ -434,15 +474,28 @@
     // wait for the reply: streaming starts, then ends and stays ended for 3 s
     let seen = false, quietSince = 0;
     const started = Date.now();
-    let livePoll = 0, liveBusy = false, kept = null; curLive = null;
+    let livePoll = 0, liveBusy = false, kept = null, liveSrc = ''; curLive = null;
+    // v0.5.2: tool calls so far = the most of three sources: the reply stream (live), the page's tool rows, and the
+    // conversation data (only fills in at the end). Polled every 2 s (data fetch every 4 s). Tag livesrc= says which
+    // source first showed the tool call, so the next export tells whether the stream hook works on the real site.
+    let dataPoll = 0, lastData = null;
     const liveTick = () => {
-      if (liveBusy || Date.now() - livePoll < 4000 || Date.now() - started < 3000) return;
+      if (liveBusy || Date.now() - livePoll < 2000 || Date.now() - started < 1500) return;
       livePoll = Date.now(); liveBusy = true;
-      liveStats(text).then(ls => {
-        if (!ls || !busy) return;
-        const tr = tokRate(), L = UsageModel.live(ls.k, rows(), tr ? ls.wtok_k * tr.r : null);
+      const wantData = Date.now() - dataPoll >= 4000; if (wantData) dataPoll = Date.now();
+      (wantData ? liveStats(text) : Promise.resolve(lastData)).then(ls => {
+        if (wantData && ls) lastData = ls;
+        if (!busy) return;
+        const kS = stream.t0 >= t0 - 1000 ? stream.tools + 1 : 1;
+        const kD = replies().length > n0 ? (+replyStatsAt(n0).steps || 1) : 1;
+        const kA = ls ? ls.k : 1, k = Math.max(kS, kD, kA);
+        if (!ls && k === 1 && !(stream.t0 >= t0 - 1000)) return;  // nothing to go on yet
+        const tr = tokRate(), L = UsageModel.live(k, rows(), tr && ls ? ls.wtok_k * tr.r : null);
         L.s = Math.round((Date.now() - t0) / 1000); curLive = L;
-        if (!kept || kept.kind === 'light') kept = L;  // first tool-turn estimate wins; light ones keep updating
+        if (!kept || kept.kind === 'light') {  // first tool-turn estimate wins; light ones keep updating
+          kept = L;
+          liveSrc = k === 1 ? '' : k === kS ? 'stream' : k === kD ? 'page' : 'data';
+        }
         paint(null, true);
       }).finally(() => { liveBusy = false; });
     };
@@ -488,7 +541,7 @@
       late_delta: early && after ? +(after.pct - early.pct).toFixed(2) : '',
       secs, steps_est: cs ? cs.steps : rs.steps, reply_chars: cs ? cs.chars : rs.chars, artifact: rs.artifact, attachments: attach,
       ...feats, other_usage: idleMoved ? 1 : 0, reset,
-      tags: [get('tags', ''), wasCut ? 'cut=1' : '', wasCut && cs ? 'part=1' : '', !text.trim() ? 'files_only=1' : '', `src=${src}`].filter(Boolean).join(';'),
+      tags: [get('tags', ''), wasCut ? 'cut=1' : '', wasCut && cs ? 'part=1' : '', !text.trim() ? 'files_only=1' : '', `src=${src}`, liveSrc ? `livesrc=${liveSrc}` : ''].filter(Boolean).join(';'),
       w_before: before && before.week != null ? before.week : '', w_after: after && after.week != null ? after.week : '',
       w_cost: before && after && before.week != null && after.week != null && after.week >= before.week - 0.05
         ? +(after.week - before.week).toFixed(2) : '',

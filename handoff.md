@@ -1,5 +1,5 @@
 # Duet usage meter — handoff (one page)
-Updated 2026-12-12 14:35 ET (account B). **New account taking over? Read TAKEOVER.md first.** Keep this file to about one page: every session reads it first. Full history, old
+Updated 2026-12-12 14:45 ET (account B). **New account taking over? Read TAKEOVER.md first.** Keep this file to about one page: every session reads it first. Full history, old
 rules and every past measurement are in `handoff-archive.md`; open it only for a specific detail.
 
 ## STANDING RULES
@@ -26,7 +26,7 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
 - **Direction (from Maude's review, maude/review.md):** cost is decided by the number of tool steps, which isn't
   known before send. Done: (1) token cost, (2) honest scoring, (8) less overhead, and a **live estimate**
   (Claude's own idea, not in the review) that updates once the reply shows its first tool call.
-- **Logger v0.5.0** (pushed 14:10; tested on a mock claude.ai page only): every 4 s while a reply runs it reads
+- **Logger v0.5.0→v0.5.2** (v0.5.0 pushed 14:10; v0.5.2 14:45, see live fix below): every 4 s while a reply runs it reads
   the conversation data and shows `live X% (light so far | tool turn · n tool calls)`, bands 1/2/3/4+/8+ steps
   (UsageModel.live, priors from the 41 clean api rows). Row keeps live_kind/steps/pct/lo/hi/s; score.js grades
   it as `LIVE (during reply)`. Simulated on the 41 rows (optimistic: priors from the same rows): 78% in range,
@@ -61,11 +61,14 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
 - **Export 14:28 findings**: (1) tokens track cost well: 5 tool turns, % per 1k weighted tokens 0.0115–0.0154,
   r=0.98 (only 5 rows). tok_new_k is tiny (0.5–3k) on tool turns: tool results may not be counted, check JSON.
   (2) **Live estimate fires too late**: live_s ≈ total reply secs on all 5 tool turns (60/63, 33/33, 65/67, 92/96,
-  15/15), so the conversation data seems to update only when the reply ends. Fix idea: count tool blocks in the
-  page (DOM) while streaming. Until fixed, `LIVE (during reply)` scores are not a real before-the-end estimate.
+  15/15), so the conversation data seems to update only when the reply ends. **Fixed in logger v0.5.2 (14:45,
+  mock-tested only):** reads the reply stream (fetch wrapper, clone, tool_use content_block_start) + page tool rows,
+  every 2 s; tag `livesrc=stream|page|data`. Next export: check rows say livesrc=stream and live_s ≪ secs. Live rows
+  from v0.5.0/0.5.1 are end-of-reply only: grade them apart (score.js doesn't yet). Built-in browser can't run JS on
+  claude.ai, so the real stream format is unverified.
 
 ## NEXT
-1. Joey: let Tampermonkey update the logger (box shows v0.5.1), use Claude normally, export. Tag the account if it changed.
+1. Joey: let Tampermonkey update the logger (box shows v0.5.2), use Claude normally, export. Tag the account if it changed.
 2. Import; run tokens.js: does wtok_k track cost (Maude's proxy got 0.95)? Check tool-heavy rows.
 3. Score the live estimate (`LIVE (during reply)`) once 20+ rows have it; check it on real tool turns.
 4. Show the scorecard on the site (Accuracy tab), trusted rows only.
@@ -73,6 +76,7 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
 
 ## CHANGELOG
 Newest first. Keep the last ~10 lines here; move older ones to the top of the CHANGELOG in handoff-archive.md.
+- [Claude web session, account B] 2026-12-12 14:45 — LOGGER v0.5.2, LIVE ESTIMATE FIX: the live estimate now reads the reply's stream as it arrives (wraps page fetch, reads a clone of the completion response for tool_use blocks; @grant unsafeWindow) plus the page's tool rows, polled every 2 s; tags livesrc=stream|page|data. Mock claude.ai test (local server streaming SSE): tool call seen at 4 s of a 15 s reply, row livesrc=stream. Docs updated. Files touched: logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md.
 - [Claude web session, account B] 2026-12-12 14:35 — EXPORT: +45 turn rows (118), +54 weekly ticks (95). score.js: 52 trusted; NEW 73% in range, int. score 7.46 vs median 6.83 (still no model beats the median); LIVE (during reply) 3 rows. tokens.js: 6 rows with tokens, too few for the fit; by hand 5 tool turns r=0.98. Found: live estimate fires only at reply end; logger Chrome switched to account B at 14:27. Files touched: browser-calibration/logger.csv, logger-weekly.csv, logger-scored.csv, logger-fit.json, scorecard.json, batches.json, handoff.md, handoff-archive.md.
 - [Claude web session] 2026-12-12 14:40 — ACCOUNT HANDOVER: TAKEOVER.md (full brief for a new account: links, how Joey works, account-change caveat, Monday coin task check, state, files, per-export steps, next steps); CLAUDE.md step 0 + PC-only steps marked; README refreshed; coin scheduled task prompt now says CURRENT STATE. Files touched: TAKEOVER.md, CLAUDE.md, README.md, handoff.md.
 - [Claude web session] 2026-12-12 14:35 — SITE BLANK FIX: browsers paired the new index.html with a cached old usage-model.js (no trusted()), so the measurements failed to draw. Script tag now versioned (?v=), page falls back if the model is old; CLAUDE.md rule to bump ?v=. Files touched: index.html, CLAUDE.md, handoff.md.
