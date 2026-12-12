@@ -1,5 +1,5 @@
 # Duet usage meter — handoff (one page)
-Updated 2026-12-12 16:04 ET (account B). Chat closed at 16:04 (Closing Now). **New account taking over? Read TAKEOVER.md first.** Keep this file to about one page: every session reads it first. Full history, old
+Updated 2026-12-12 16:20 ET (account B). **New account taking over? Read TAKEOVER.md first.** Keep this file to about one page: every session reads it first. Full history, old
 rules and every past measurement are in `handoff-archive.md`; open it only for a specific detail.
 
 ## STANDING RULES
@@ -81,7 +81,9 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
   shows only as a gap between rows (animation: menu row 0.1, then 51.5→53.7 unlogged ≈ 2.2, total ≈ 2.3% = 3.9 coins vs
   estimate 7.2, below range 5.3–10.4). **Fixed 15:51: coin mode now uses a typed yes/no** (Joey chose it). First typed pair (export 15:50): estimate turn
   0.1 + work turn 0.4 = 0.5% (0.8 coins) vs estimate 1.6 (range 0.5–3.3): in range, high. Recent rows in this chat all
-  carry other_usage=1, so they don't count as trusted: check why (usage between turns?).
+  carry other_usage=1, so they don't count as trusted. Cause: usage figure lags; the idle check took the turn's late
+  +0.1–0.2 as other usage. **Fixed in v0.6.3 (16:20):** an idle rise within 3 min of a turn's end is added to that turn
+  (cost/after/late_delta, tag late_idle=); flag window 15 → 5 min. Rows logged before stay as they are.
 - **Export 15:34 (first v0.5.7 rows, 2): LIVE ESTIMATE WORKS.** Quebec weather tool turn: tool id found at **3 s of a
   29 s reply**, livesrc=rpc, live tool estimate shown at 7 s. Payload = data: lines of base64 protobuf (rpc_b64=28,
   rpc_bj=0). Light turn stayed light, but its row read the next turn's rpc counts (cut turn) → fixed in v0.5.8.
@@ -127,11 +129,8 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
   NEW 7.13); LIVE (during reply) 4 rows, 2.18 but too few. **Scorecard now on the site** (Accuracy tab).
 
 ## NEXT
-00. **FIRST: fix the other_usage flag (logger, approved by Joey 16:02 as a measuring bug).** Cause: claude.ai's usage
-   number lags; the idle check (setInterval, `state.idle.push`) sees the turn's late +0.1–0.2 and flags every turn in
-   the next 15 min (`idleMoved`), so every coin-mode row is untrusted. Fix: an idle rise within ~3 min of a turn's end
-   is added to that turn as late cost (late_delta/cost), not idle; only rises 3+ min after the last turn count as other
-   usage; window 15 → 5 min. Don't edit logged rows. Mock-test, bump version, push.
+00. **DONE 16:20: other_usage fix = logger v0.6.3** (mock-tested). Next export: rows from v0.6.3 should carry
+   other_usage=0 in normal use, some with `late_idle=`; check coin-mode rows now count as trusted.
 0. **Claude Coin v2 (15:58):** logger v0.6.2 shows coins in the box (large gold top line) (display only; import reminder now 50 turns / 2 days);
    coin mode asks only for big tasks. Next: one-step export script (`logger/export.js`), then `est_coin` grading of
    Claude's coin lines, and band-2 live low end ~0.1.
@@ -146,6 +145,7 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
 
 ## CHANGELOG
 Newest first. Keep the last ~10 lines here; move older ones to the top of the CHANGELOG in handoff-archive.md.
+- [Claude web session, account B] 2026-12-12 16:20 — LOGGER v0.6.3 (NEXT 00, measuring fix): a usage rise within 3 min of a turn's end is added to that turn (cost, after, late_delta, tag late_idle=) instead of flagging the next 15 min other_usage=1; only later rises count as other usage, window 5 min. Mock test: v0.6.2 flagged the next turn, v0.6.3 folds the lag and still flags a real later rise. Files touched: logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 16:04 — CLOSING NOW: next chat starts with the other_usage fix (NEXT 00), then re-enables Claude Coin. No chat-only reminders (Monday coin check trig_01Bx3XiEFo7MYC6LUbYjSgWa is standalone). Files touched: handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 16:03 — EXPORT 16:00: +12 turn rows (170), +5 weekly ticks (141). v0.6.2 live in Joey's box, UI confirmed OK by Joey. Mexico test: 0.2% real (0.3 coins) vs ~0.2 coins said. All rows from this chat still other_usage=1 (untrusted). Files touched: browser-calibration/*, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 16:02 — LOGGER v0.6.2: gold coin amount moved to the top line of the box (live > est > last). Display only. Files touched: logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
@@ -155,4 +155,3 @@ Newest first. Keep the last ~10 lines here; move older ones to the top of the CH
 - [Claude web session, account B] 2026-12-12 15:52 — EXPORT 15:50: +3 turn rows (158), +3 weekly ticks (136). First typed coin pair graded: 0.8 coins real vs 1.6 est (in range). New rows flagged other_usage=1. Files touched: browser-calibration/*, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:51 — COIN MODE TYPED YES/NO: estimate reply ends with `Continue? yes / no` as text; no AskUserQuestion menu (it hid the after-yes cost from the logger). COIN-MODE.md notes the first check (video 3.9 coins real vs 7.2 est). Files touched: coin/COIN-MODE.md, CLAUDE.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:53 — EXPORT 15:47: +1 turn row (155, other_usage=1 so untrusted), +3 weekly ticks (133). Coin-mode menu splits the turn: animation's real cost ≈ 2.3% (3.9 coins) vs 7.2 estimated. Scores unchanged. Files touched: browser-calibration/*, handoff.md, handoff-archive.md.
-- [Claude web session, account B] 2026-12-12 15:50 — EXPORT 15:44: +7 turn rows (154), +8 weekly ticks (130). First v0.5.8 rows: live tool id caught at 4–9 s on all; 3/6 rpc rows in range, 3 below (cheap single tool call). LIVE during reply beats the median (3.20 vs 5.46, 22 rows). Coin-mode menu may cut the logged turn. Files touched: browser-calibration/*, handoff.md, handoff-archive.md.

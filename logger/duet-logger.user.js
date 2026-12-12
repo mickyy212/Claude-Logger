@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Duet usage logger
 // @namespace    duet
-// @version      0.6.2
+// @version      0.6.3
 // @updateURL    https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @downloadURL  https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @description  Logs the cost of every claude.ai prompt (5h and weekly usage before/after, chat size, pause, steps, reply size) and every weekly tick. No Claude steps, no usage.
@@ -288,9 +288,15 @@
     return t.filter(Boolean);
   }
   const main = () => {
-  const V = '0.6.2';
+  const V = '0.6.3';
   const START_CTX_K = 38;          // fixed start of a chat (system prompt + tools), see the plan
   const IDLE_POLL_MS = 60_000;     // idle reading, to spot usage from other devices
+  // v0.6.3: claude.ai's usage figure lags, so a turn's last +0.1–0.2 often lands after its 12 s after-reading. v0.6.2
+  // took that late rise for usage from another device and flagged every turn in the next 15 min other_usage=1 (export
+  // 12 Dec 16:00: every coin-mode row untrusted). Now an idle rise within LATE_MS of a turn's end is added to that turn
+  // (cost, after, late_delta; tag late_idle=), and only rises later than that count as other usage, for OTHER_MS.
+  const LATE_MS = 3 * 60_000;
+  const OTHER_MS = 5 * 60_000;
   const AFTER_WAITS = [3_000, 12_000];
   const COLS = ['id', 'v', 'date', 'time', 'chat', 'turn', 'model', 'ctx_k', 'pause_min', 'cold', 'before', 'after',
     'cost', 'late_delta', 'secs', 'steps_est', 'reply_chars', 'artifact', 'attachments', 'prompt_chars',
@@ -723,7 +729,7 @@
     const est = estimate(feats.verbs, chatId() === 'new' || !(state.turns[chat] > 0), ctx); curEst = est; paint(null, true);
     const pause = prev ? (t0 - prev) / 60000 : '';
     const before = await beforeP;
-    const idleMoved = state.idle.some(x => t0 - x < 15 * 60000);  // usage moved while nothing was sent
+    const idleMoved = (state.idle || []).some(x => t0 - x < OTHER_MS);  // usage moved while nothing was sent (v0.6.3: 15 → 5 min)
     // wait for the reply: streaming starts, then ends and stays ended for 3 s
     let seen = false, quietSince = 0;
     const started = Date.now();
@@ -805,6 +811,7 @@
     };
     const all = rows(); all.push(row); set('rows', all);
     const tx = texts(); tx[row.id] = text; set('texts', tx);
+    set('lastTurn', { id: row.id, t: Date.now() });  // v0.6.3: a late rise in the next LATE_MS belongs to this row
     lastAfter = after; cut = null; busy = false; curEst = null; curLive = null; paint(row);
   }
   const sleep = ms => new Promise(r => setTimeout(r, Math.max(0, ms)));
@@ -826,12 +833,32 @@
   console.info(`[Duet ${V}] loaded`);
 
   // ---------- idle reading: usage that moves while nothing is sent = other devices ----------
+  // v0.6.3: a rise soon after a turn ended is that turn's late cost (the usage figure lags), not another device.
+  // Returns true if the rise was added to the last turn's row. A reset (fall) never comes here (rise only).
+  function foldLate(r, rise) {
+    const lt = get('lastTurn', null);
+    if (!lt || r.t - lt.t > LATE_MS) return false;
+    const all = rows(), row = all.find(x => x.id === lt.id);
+    if (!row || +row.reset === 1) return false;
+    const add = +rise.toFixed(2), num = v => (v === '' || v == null ? null : +v);
+    if (num(row.cost) != null) row.cost = +(num(row.cost) + add).toFixed(2);
+    if (num(row.late_delta) != null) row.late_delta = +(num(row.late_delta) + add).toFixed(2);
+    row.after = r.pct;
+    const prev = (String(row.tags || '').match(/\blate_idle=([\d.]+)/) || [])[1];
+    const tag = `late_idle=${+((prev ? +prev : 0) + add).toFixed(2)}`;
+    row.tags = prev ? row.tags.replace(/\blate_idle=[\d.]+/, tag) : [row.tags, tag].filter(Boolean).join(';');
+    set('rows', all);
+    if (lastRow && lastRow.id === row.id) paint(row);
+    return true;
+  }
   setInterval(async () => {
     if (busy || document.hidden) return;
     const r = await reading(); if (!r) return;
     if (lastAfter && r.pct - lastAfter.pct >= 0.1) {
-      state.idle.push(Date.now()); state.idle = state.idle.slice(-20); saveState();
-      weeklyOther();
+      if (!foldLate(r, r.pct - lastAfter.pct)) {
+        state.idle.push(Date.now()); state.idle = state.idle.slice(-20); saveState();
+        weeklyOther();
+      }
     }
     lastAfter = r;
   }, IDLE_POLL_MS);
