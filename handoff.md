@@ -71,6 +71,11 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
   from v0.5.0/0.5.1 are end-of-reply only: grade them apart (score.js doesn't yet). Built-in browser can't run JS on
   claude.ai, so the real stream format is unverified.
 
+- **Export 15:23 (first v0.5.5 rows, 3):** rpc read on all (rpc=1-3, rpc_ct=bin, 4-13 kB, rpc_fr=0, rpc_f0=64 =
+  the letter `d`, so text, probably `data:` lines) but **rpc_ids=0 and rpc_kw=0 even on the web tool turn**: the tool
+  call isn't written as toolu_ ids or `tool_use` in that stream. Live still from data at 13 of 14 s. `turnstatus`
+  also shows on a light turn mid-reply (dom=turnstatus.turnstatusclaymark), so it is NOT a tool signal; status_s
+  never fired. Scorecard 63 trusted: median 6.01 best; LIVE during reply 12 rows. tokens r=0.82 (14 rows).
 - **Logger v0.5.5 (15:25, mock-tested):** reads every claudeai_rpc response's bytes for new tool ids (toolu_/srvtoolu_;
   ids already seen on the page don't count), tags rpc_*; turnstatus element counts as a tool on the page (status_s=).
 - **Export 15:15 (first v0.5.4 rows, 4: chat 1gmu3k):** hook=ok on all 4 (rewrap=2 fixed hook=lost). The
@@ -103,11 +108,12 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
   NEW 7.13); LIVE (during reply) 4 rows, 2.18 but too few. **Scorecard now on the site** (Accuracy tab).
 
 ## NEXT
-1. **Logger v0.5.5 is pushed (15:25, mock-tested).** Tampermonkey auto-updates; Joey can force it from the
-   Tampermonkey menu. Joey: one light + one tool prompt, export. Check rows: `livesrc=rpc` (or `status`) with
-   live_s well under secs; rpc_ids>0 on tool turns and 0 on light ones; rpc_ct/rpc_fr/rpc_f0 show the format.
-2. If rpc_ids=0 on a tool turn but rpc_kb is large: the ids are encoded differently; look at rpc_fr/rpc_f0 and
-   log a safe byte-shape summary next. If status_s is early and right, the page check alone may do.
+1. **Logger v0.5.6 (recommended): learn the rpc text format safely.** For claudeai_rpc text, parse `data:`/`event:`
+   lines; tag distinct event names, JSON `type` values and top-level keys (fixed words via word(), max 12 each;
+   rpc_ev/rpc_types/rpc_keys) plus a shape of the first 12 chars (letters→a, digits→9). Drop the turnstatus check.
+   Then one light + one tool prompt, export, and match on whatever marks a tool call.
+2. If the stream carries no tool marker at all: the live estimate can't come from the network; fall back to the
+   conversation data polled faster, or accept end-of-reply only.
 3. Find why tool turns show tiny tok_new_k (conversation JSON with render_all_tools=true) and fix turnTokens.
 4. Score the live estimate once 20+ trusted rows have it (v0.5.3+ rows only; older live rows are end-of-reply or
    page-only).
@@ -115,6 +121,7 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
 
 ## CHANGELOG
 Newest first. Keep the last ~10 lines here; move older ones to the top of the CHANGELOG in handoff-archive.md.
+- [Claude web session, account B] 2026-12-12 15:28 — EXPORT 15:23: +4 turn rows (140), +3 weekly ticks (117). First v0.5.5 rows: rpc stream read (bin type, text starting `d`) but no tool ids or tool_use word on the web tool turn; turnstatus shows on light turns too. Next: v0.5.6 logs the rpc text's event/type/key names. Files touched: browser-calibration/*, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:25 — LOGGER v0.5.5, RPC READER: the live estimate reads claudeai_rpc replies (sse or bin) as bytes and counts new tool-use ids; history ids ignored; turnstatus element as page fallback; tags rpc=, rpc_ct/kb/fr/f0/ids/kw/s, status_s, livesrc=rpc|status. Mock (Playwright, claude.ai routed): binary framed reply 2 tools, SSE 1, light 0, repeated history 0; full script loads clean. Files touched: logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:18 — EXPORT 15:15: +6 turn rows (136), +4 weekly ticks (114). First v0.5.4 rows: hook=ok, reply seen as a POST to claudeai_rpc (sse or bin) but no tool found in it; live still from data at end. tokens.js r=0.82 on 12 rows. Scorecard 61 trusted, median still best. Files touched: browser-calibration/*, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:14 — SHORT START REPLIES RULE: Joey wants the first reply of a new chat kept short. Added to STANDING RULES and CLAUDE.md. Files touched: CLAUDE.md, handoff.md, handoff-archive.md.
@@ -124,4 +131,3 @@ Newest first. Keep the last ~10 lines here; move older ones to the top of the CH
 - [Claude web session, account B] 2026-12-12 14:46 — CLOSING NOW RULE: Joey's "Closing Now" = push everything, update handoff, move chat-only reminders into scheduled tasks, give the next-chat prompt (CLAUDE.md, handoff, TAKEOVER). Monday coin check moved from an in-chat reminder to standalone task trig_01Bx3XiEFo7MYC6LUbYjSgWa. Files touched: CLAUDE.md, TAKEOVER.md, handoff.md.
 - [Claude web session, account B] 2026-12-12 14:42 — ACCOUNT TAGS AT IMPORT: browser-calibration/accounts.json (a until 2026-12-12 19:27 UTC, then b; both Pro); import.js adds acct=/plan= to new rows unless the box set acct=. Monday 16:15 ET coin check rescheduled (linking Joey's computer cancelled the first). Files touched: browser-calibration/accounts.json, logger/import.js, TAKEOVER.md, handoff.md.
 - [Claude web session, account B] 2026-12-12 14:45 — LOGGER v0.5.2, LIVE ESTIMATE FIX: the live estimate now reads the reply's stream as it arrives (wraps page fetch, reads a clone of the completion response for tool_use blocks; @grant unsafeWindow) plus the page's tool rows, polled every 2 s; tags livesrc=stream|page|data. Mock claude.ai test (local server streaming SSE): tool call seen at 4 s of a 15 s reply, row livesrc=stream. Docs updated. Files touched: logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md.
-- [Claude web session, account B] 2026-12-12 14:35 — EXPORT: +45 turn rows (118), +54 weekly ticks (95). score.js: 52 trusted; NEW 73% in range, int. score 7.46 vs median 6.83 (still no model beats the median); LIVE (during reply) 3 rows. tokens.js: 6 rows with tokens, too few for the fit; by hand 5 tool turns r=0.98. Found: live estimate fires only at reply end; logger Chrome switched to account B at 14:27. Files touched: browser-calibration/logger.csv, logger-weekly.csv, logger-scored.csv, logger-fit.json, scorecard.json, batches.json, handoff.md, handoff-archive.md.
