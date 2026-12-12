@@ -9,7 +9,7 @@ If the request is `Recall Duet Script Logger Install` (any Claude session, anyon
 If the request is `Recall Duet Coin Test`, follow `coin/TEST.md` only: skip the start-of-session steps below. Pushes for it are pre-approved.
 
 ## Claude Coin mode
-If the user types `Claude Coin enable` (after this repo is added or referenced), follow `coin/COIN-MODE.md`: start every later reply with a one-line coin estimate (`~N coins (x%)`) and carry on; only for **big** tasks (estimate 2+ coins ≈ 1.2% of the 5-hour limit, or range top over 10%) reply with the full `Estimate N coins (x% of 5-hour limit)` line and `Continue? yes / no` as typed text (never a menu tool, which hides the cost from the logger), and do the task only after a typed yes. `Claude Coin disable` turns it off.
+If the user types `Claude Coin enable` (after this repo is added or referenced), follow `coin/COIN-MODE.md`: start every later reply with a one-line coin estimate (`~N coins (x%)`) and carry on; only for **big** tasks (estimate 5%+ of the 5-hour limit ≈ 8.4 coins, or range top over 10%) reply with the full `Estimate N coins (x% of 5-hour limit)` line and `Continue? yes / no` as typed text (never a menu tool, which hides the cost from the logger), and do the task only after a typed yes. `Claude Coin disable` turns it off.
 
 ## At the start of a session
 0. **New account or first time here?** Read `TAKEOVER.md` once: what Duet is, how Joey works, what's in flight.

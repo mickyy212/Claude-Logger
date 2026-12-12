@@ -8,14 +8,14 @@ Every reply starts with one short line, and Claude goes straight on unless the t
 
 ```
 ~0.5 coins (0.29%)                                  ← small: Claude just does it, same turn
-Estimate 2.4 coins (1.4% of 5-hour limit) · range 1.4–4.4 · repo task, ~4 tools
+Estimate 9.5 coins (5.6% of 5-hour limit) · range 7–14 · multi-file build, ~15 tools
 
 Continue? yes / no                                   ← big: Claude stops and waits for a typed yes
 ```
 
-- **Big = estimate of 2 coins or more** (≈1.2% of the 5-hour limit): a web page or document, a repo task with
-  several reads or edits, anything with 3+ tool steps, a video. Plain answers, follow-ups and a single web search are
-  under it. Also stop whenever the top of the range passes 10% (≈17 coins), as always.
+- **Big = estimate of 5% of the 5-hour limit or more ≈ 8.4 coins** (Joey, 2026-12-12 15:56; was 2 coins): long
+  multi-file builds, big research runs, films with many renders. Most everyday work, pages, docs and repo tasks
+  included, is under it and just runs with the one-line estimate. Also stop whenever the top of the range passes 10% (≈17 coins), as always.
 - **Coins** = Claude Coins: 1 coin = the 5-hour cost of one coin-v1 action (coin/TEST.md), **0.59% of the 5-hour
   limit** as of 2026-12-12 (15 actions, 1 run). `coin/estimate.js` recomputes it from coin/runs.csv.
 - **Brackets** = the same estimate as a % of the **5-hour limit** (not the weekly limit).
@@ -36,13 +36,13 @@ Continue? yes / no                                   ← big: Claude stops and w
    - Several tool steps planned → use the live rows (`2+ / 3+ / 4+ / 8+ steps`) by planned step count, and take the
      higher of that and the kind row.
    - Chat longer than ~40k tokens → add 0.7 coin per 100k tokens above 40k.
-   Under 2 coins: write only `~N coins (x%)` as the first line and carry on in the same reply.
-   2 coins or more: write the full `Estimate …` line, rounding coins to 0.1 and % to 2 decimals, range in coins.
+   Under 5% (≈8.4 coins): write only `~N coins (x%)` as the first line and carry on in the same reply.
+   5% or more: write the full `Estimate …` line, rounding coins to 0.1 and % to 2 decimals, range in coins.
 3. **Menu (big tasks only): typed, never AskUserQuestion** (Joey, 2026-12-12 15:49). End the reply with
    `Continue? yes / no` on its own line and stop; do the task in the next turn after Joey types yes. A menu ends the logged turn at the menu, so
    the work after "yes" got no logger row (export 15:47: animation estimated 7.2 coins, really ~3.9, unseen). Typed
    replies give the estimate turn and the work turn their own rows. The extra turn costs ~0.2–0.5 coins.
-4. Over **10% of the 5-hour limit** (≈17 coins) → also say so plainly (standing warn-and-wait rule).
+4. Range top over **10% of the 5-hour limit** (≈17 coins) → also say so plainly (standing warn-and-wait rule).
 5. Exports: process them in one go (fewest tool calls) every 2–3 days or ~50 prompts; the box reminds Joey.
 6. Skip the estimate for: the yes/no answer itself, `Claude Coin disable`, and one-word acknowledgements.
 7. The mode lasts for the chat. It's not remembered in other chats; for "Closing Now", note in the next-chat prompt
