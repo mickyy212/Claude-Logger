@@ -1,5 +1,5 @@
 # Duet usage meter — handoff (one page)
-Updated 2026-12-12 15:20 ET (account B). **New account taking over? Read TAKEOVER.md first.** Keep this file to about one page: every session reads it first. Full history, old
+Updated 2026-12-12 15:10 ET (account B). Chat closed at 15:09 (Closing Now). **New account taking over? Read TAKEOVER.md first.** Keep this file to about one page: every session reads it first. Full history, old
 rules and every past measurement are in `handoff-archive.md`; open it only for a specific detail.
 
 ## STANDING RULES
@@ -92,7 +92,7 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
   NEW 7.13); LIVE (during reply) 4 rows, 2.18 but too few. **Scorecard now on the site** (Accuracy tab).
 
 ## NEXT
-1. **Joey: install v0.5.4, reload claude.ai**, send one light prompt and one tool prompt, export. Read the tags (see
+1. **v0.5.4 is live in Joey's Tampermonkey (15:09).** Joey: send one light prompt and one tool prompt, export. Read the tags (see
    v0.5.4 above). If livesrc=stream with live_s well under secs, the live estimate works.
 2. If res1 names the reply but no net/sse: it's sent from a Worker/other frame; target it (wk=, dom=) in v0.5.5, or
    switch the live estimate to the page's tool rows using the real testid from dom=.
