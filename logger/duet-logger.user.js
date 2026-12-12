@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Duet usage logger
 // @namespace    duet
-// @version      0.5.4
+// @version      0.5.5
 // @updateURL    https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @downloadURL  https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @description  Logs the cost of every claude.ai prompt (5h and weekly usage before/after, chat size, pause, steps, reply size) and every weekly tick. No Claude steps, no usage.
@@ -63,6 +63,48 @@
       }
     } catch { } finally { stream.done = true; }
   }
+  // v0.5.5: export 15:15 (first v0.5.4 rows) showed the reply goes out as a POST to claudeai_rpc, content type sse on
+  // some turns and bin on others (the web tool turn), and the sse parser found no tool (sse_ev 0-1). So every
+  // same-origin claudeai_rpc response is now read as raw bytes, whatever its type: tool calls are counted as
+  // distinct tool-use ids (toolu_/srvtoolu_, which appear in JSON and in protobuf alike), with the word tool_use
+  // as a fallback. Tags (counts and shape only, no text): rpc=responses read, rpc_kb, rpc_fr=Connect-style frames
+  // (1 flag byte + 4-byte length), rpc_f0=first byte, rpc_ids, rpc_kw, rpc_s=seconds to the first tool seen.
+  const rpc = { t0: 0, n: 0, bytes: 0, frames: 0, f0: '', ids: new Set(), kw: 0, firstTool: 0, cts: new Set() };
+  const allIds = new Set();  // every tool id seen on this page: a reloaded chat history repeats old ids, which don't count
+  const ID_RE = /(?:srv)?toolu_[A-Za-z0-9]{8,}/g, KW_RE = /tool_use(?!_id)/g;
+  const rpcTools = () => rpc.ids.size;  // the word alone (rpc_kw) is only a diagnostic: history text can hold it too
+  async function readRpc(r, ct) {
+    rpc.n++; rpc.cts.add(ct);
+    try {
+      const rd = r.body.getReader(), dec = new TextDecoder('utf-8', { fatal: false });
+      let tail = '', pend = new Uint8Array(0), framed = null;
+      for (;;) {
+        const { value, done } = await rd.read(); if (done) break;
+        if (!value || !value.length) continue;
+        if (!rpc.f0) rpc.f0 = value[0].toString(16).padStart(2, '0');
+        rpc.bytes += value.length;
+        // Connect-style framing check: walk 5-byte headers while they stay consistent
+        if (framed !== false) {
+          const b = new Uint8Array(pend.length + value.length); b.set(pend); b.set(value, pend.length);
+          let i = 0;
+          while (b.length - i >= 5) {
+            const flag = b[i], len = ((b[i + 1] << 24) | (b[i + 2] << 16) | (b[i + 3] << 8) | b[i + 4]) >>> 0;
+            if ((flag & 0xfc) !== 0 || len > 8e6) { framed = false; break; }
+            if (b.length - i - 5 < len) break;
+            framed = true; rpc.frames++; i += 5 + len;
+          }
+          pend = framed === false ? new Uint8Array(0) : b.slice(i);
+        }
+        const s = tail + dec.decode(value, { stream: true });
+        const before = rpcTools();
+        for (const m of s.match(ID_RE) || []) { if (!allIds.has(m)) rpc.ids.add(m); allIds.add(m); }
+        for (const m of s.matchAll(KW_RE)) if (m.index + m[0].length > tail.length) rpc.kw++;
+        if (!rpc.firstTool && rpcTools() > before) rpc.firstTool = Date.now();
+        tail = s.slice(-40);
+      }
+    } catch { }
+  }
+  const startRpc = () => Object.assign(rpc, { t0: Date.now(), n: 0, bytes: 0, frames: 0, f0: '', ids: new Set(), kw: 0, firstTool: 0, cts: new Set() });
   // v0.5.4: export 14:57 (first v0.5.3 rows) showed hook=lost on every row and no reply request at all, only
   // telemetry (event_logging, rum): something replaces window.fetch after us and the reply goes another way.
   // So: (1) any window's fetch can be wrapped, and nested wrappers note a request once (depth guard);
@@ -85,7 +127,9 @@
             try {
               const ct = ctKind(r && r.headers && r.headers.get('content-type'));
               note(how, m, url, ct);
-              if (ct === 'sse' && r.ok && r.body && safePath(url) !== 'ext') { startStream(); readStream(r.clone()); }
+              const sp = safePath(url);
+              if (ct === 'sse' && r.ok && r.body && sp !== 'ext') { startStream(); readStream(r.clone()); }
+              if (/^claudeai_rpc\./.test(sp) && r.ok && r.body) readRpc(r.clone(), ct);  // counts into this turn (startRpc at send)
             } catch { }
           }).catch(() => { });
         } catch { }
@@ -178,8 +222,14 @@
     return t.filter(Boolean);
   }
 
+  function rpcTags(t0, statusAt) {
+    const t = [];
+    if (rpc.n) t.push(`rpc=${rpc.n}`, `rpc_ct=${[...rpc.cts].join('.')}`, `rpc_kb=${Math.round(rpc.bytes / 1024)}`, `rpc_fr=${rpc.frames}`, rpc.f0 ? `rpc_f0=${rpc.f0}` : '', `rpc_ids=${rpc.ids.size}`, `rpc_kw=${rpc.kw}`, rpc.firstTool ? `rpc_s=${Math.round((rpc.firstTool - t0) / 1000)}` : '');
+    if (statusAt) t.push(`status_s=${Math.round((statusAt - t0) / 1000)}`);
+    return t.filter(Boolean);
+  }
   const main = () => {
-  const V = '0.5.4';
+  const V = '0.5.5';
   const START_CTX_K = 38;          // fixed start of a chat (system prompt + tools), see the plan
   const IDLE_POLL_MS = 60_000;     // idle reading, to spot usage from other devices
   const AFTER_WAITS = [3_000, 12_000];
@@ -311,8 +361,13 @@
   const TOOL_EL = '[data-testid*="tool" i]:not([data-testid*="tooltip" i])';
   // v0.5.3: for the live estimate, only tool-row elements and buttons whose label reads like a tool step count; the
   // plain-text line match (kept for steps_est) called a light 0.1% turn a tool turn at 2 s (export 14:45, 5p1s8a t5).
+  // v0.5.5: export 15:15 showed a turnstatus testid in the reply on tool turns and not on the light one. It counts
+  // as one tool call for the live estimate (the two-poll rule still applies); status_s= tags when it first showed.
+  const STATUS_EL = '[data-testid*="turnstatus" i], [data-testid*="turn-status" i], [data-testid*="turn_status" i]';
+  const hasStatus = at => { const el = lastReply(at); return !!(el && el.querySelector(STATUS_EL)); };
   function pageTools(at) {
     const el = lastReply(at); if (!el) return 1;
+    if (el.querySelector(STATUS_EL)) return Math.max(2, el.querySelectorAll(TOOL_EL).length + 1);
     const els = el.querySelectorAll(TOOL_EL).length;
     const btn = [...el.querySelectorAll('button, summary, [role="button"]')].filter(b => { const t = (b.innerText || '').trim().split('\n')[0]; return t.length < 120 && TOOL_LINE.test(t); }).length;
     return Math.max(els, btn) + 1;
@@ -597,6 +652,7 @@
     const t0 = Date.now(), attach = lastAttach;
     if (!text.trim() && !attach) return;  // v0.1.4: a send with files and no text is still a turn
     const beforeP = reading();
+    startRpc();  // v0.5.5: rpc tool counts belong to the newest send
     if (busy) { if (nextText == null) { nextText = text; nextBeforeP = beforeP; } wasCut = true; if (cut) cut(); }
     queued.push({ text, beforeP });
     chain = chain.then(() => runTurn(text, t0, attach, beforeP)).catch(e => { console.warn('[Duet] turn failed', e); busy = false; });
@@ -619,7 +675,7 @@
     // v0.5.2: tool calls so far = the most of three sources: the reply stream (live), the page's tool rows, and the
     // conversation data (only fills in at the end). Polled every 2 s (data fetch every 4 s). Tag livesrc= says which
     // source first showed the tool call, so the next export tells whether the stream hook works on the real site.
-    let dataPoll = 0, lastData = null, prevKD = 1;
+    let dataPoll = 0, lastData = null, prevKD = 1, statusAt = 0;
     const liveTick = () => {
       if (liveBusy || Date.now() - livePoll < 2000 || Date.now() - started < 1500) return;
       livePoll = Date.now(); liveBusy = true;
@@ -627,15 +683,16 @@
       (wantData ? liveStats(text) : Promise.resolve(lastData)).then(ls => {
         if (wantData && ls) lastData = ls;
         if (!busy) return;
-        const kS = stream.t0 >= t0 - 1000 ? stream.tools + 1 : 1;
+        const kS = Math.max(stream.t0 >= t0 - 1000 ? stream.tools + 1 : 1, rpcTools() + 1);
+        if (!statusAt && replies().length > n0 && hasStatus(n0)) statusAt = Date.now();
         const kDnow = replies().length > n0 ? pageTools(n0) : 1, kD = Math.min(kDnow, prevKD); prevKD = kDnow;  // v0.5.3: page must agree twice
         const kA = ls ? ls.k : 1, k = Math.max(kS, kD, kA);
-        if (!ls && k === 1 && !(stream.t0 >= t0 - 1000)) return;  // nothing to go on yet
+        if (!ls && k === 1 && !(stream.t0 >= t0 - 1000) && !rpc.n) return;  // nothing to go on yet
         const tr = tokRate(), L = UsageModel.live(k, rows(), tr && ls ? ls.wtok_k * tr.r : null);
         L.s = Math.round((Date.now() - t0) / 1000); curLive = L;
         if (!kept || kept.kind === 'light') {  // first tool-turn estimate wins; light ones keep updating
           kept = L;
-          liveSrc = k === 1 ? '' : k === kS ? 'stream' : k === kD ? 'page' : 'data';
+          liveSrc = k === 1 ? '' : k === kS ? (rpcTools() + 1 >= k && rpcTools() ? 'rpc' : 'stream') : k === kD ? (statusAt ? 'status' : 'page') : 'data';
         }
         paint(null, true);
       }).finally(() => { liveBusy = false; });
@@ -682,7 +739,7 @@
       late_delta: early && after ? +(after.pct - early.pct).toFixed(2) : '',
       secs, steps_est: cs ? cs.steps : rs.steps, reply_chars: cs ? cs.chars : rs.chars, artifact: rs.artifact, attachments: attach,
       ...feats, other_usage: idleMoved ? 1 : 0, reset,
-      tags: [get('tags', ''), wasCut ? 'cut=1' : '', wasCut && cs ? 'part=1' : '', !text.trim() ? 'files_only=1' : '', `src=${src}`, liveSrc ? `livesrc=${liveSrc}` : '', ...netTags(t0), domTag(wasCut ? n0 : -1)].filter(Boolean).join(';'),
+      tags: [get('tags', ''), wasCut ? 'cut=1' : '', wasCut && cs ? 'part=1' : '', !text.trim() ? 'files_only=1' : '', `src=${src}`, liveSrc ? `livesrc=${liveSrc}` : '', ...netTags(t0), ...rpcTags(t0, statusAt), domTag(wasCut ? n0 : -1)].filter(Boolean).join(';'),
       w_before: before && before.week != null ? before.week : '', w_after: after && after.week != null ? after.week : '',
       w_cost: before && after && before.week != null && after.week != null && after.week >= before.week - 0.05
         ? +(after.week - before.week).toFixed(2) : '',
