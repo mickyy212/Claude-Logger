@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Duet usage logger
 // @namespace    duet
-// @version      0.4.0
+// @version      0.5.0
 // @updateURL    https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @downloadURL  https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @description  Logs the cost of every claude.ai prompt (5h and weekly usage before/after, chat size, pause, steps, reply size) and every weekly tick. No Claude steps, no usage.
@@ -20,7 +20,7 @@
 
 (() => {
   'use strict';
-  const V = '0.4.0';
+  const V = '0.5.0';
   const START_CTX_K = 38;          // fixed start of a chat (system prompt + tools), see the plan
   const IDLE_POLL_MS = 60_000;     // idle reading, to spot usage from other devices
   const AFTER_WAITS = [3_000, 12_000];
@@ -28,7 +28,8 @@
     'cost', 'late_delta', 'secs', 'steps_est', 'reply_chars', 'artifact', 'attachments', 'prompt_chars',
     'prompt_words', 'verbs', 'has_url', 'question', 'other_usage', 'reset', 'tags', 'w_before', 'w_after', 'w_cost',
     'est_pct', 'est_lo', 'est_hi', 'est_kind',  // v0.2.0: the estimate shown at send
-    'tok_read_k', 'tok_new_k', 'tok_out_k', 'wtok_k'];  // v0.4.0: the turn's tokens (see turnTokens)
+    'tok_read_k', 'tok_new_k', 'tok_out_k', 'wtok_k',  // v0.4.0: the turn's tokens (see turnTokens)
+    'live_kind', 'live_steps', 'live_pct', 'live_lo', 'live_hi', 'live_s'];  // v0.5.0: the live estimate that was shown
   // v0.1.3: weekly usage is its own track. It moves in steps that take many turns, so a turn's
   // w_cost is usually 0; the weekly log gets one row per weekly tick with the 5h usage and turns behind it.
   const WCOLS = ['id', 'v', 'date', 'time', 'w_from', 'w_to', 'w_delta', 'five_used', 'turns', 'chats', 'mins',
@@ -340,9 +341,28 @@
         const r2 = x => +x.toFixed(2);
         return { pct: r2(est), lo: r2(lo), hi: r2(hi), kind: k, n, chat: r2(chat) };
       }
+      // LIVE estimate (v0.5.0): once the reply is running, the steps taken so far say far more than the prompt's words.
+      // A reply with no tool call yet is a light turn; each tool call moves it up a band. Priors per band = 20th/50th/80th
+      // percentile of logger.csv turns (src=api, clean, 41 rows, 2026-12-12) whose FINAL step count reached that band;
+      // own rows take over as they pile up (same n/(n+K) blend). sofar = token-priced cost so far (or null).
+      const LIVE_PRIORS = {  // steps so far (1 = no tool call yet): [estimate, low, high]
+        1: [0.12, 0.05, 0.25], 2: [1.1, 0.4, 1.5], 3: [1.3, 0.8, 1.7], 4: [1.4, 1.1, 1.7], 8: [2.6, 1.4, 3.3],
+      };
+      const band = k => k >= 8 ? 8 : k >= 4 ? 4 : k >= 3 ? 3 : k >= 2 ? 2 : 1;
+      function live(k, rows, sofar) {
+        const b = band(k), P = LIVE_PRIORS[b];
+        const own = (rows || []).filter(r => usable(r) && /src=api/.test(r.tags || '') && (b === 1 ? +r.steps_est === 1 : +r.steps_est >= b))
+          .map(r => +r.cost).sort((x, y) => x - y);
+        const n = own.length, w = n / (n + K), mix = (prior, p) => n ? (1 - w) * prior + w * pct(own, p) : prior;
+        let est = mix(P[0], 0.5), lo = mix(P[1], 0.2), hi = mix(P[2], 0.8);
+        if (sofar != null && isFinite(sofar)) { lo = Math.max(lo, sofar); est = Math.max(est, sofar * 1.2); hi = Math.max(hi, est + 0.2); }  // can't cost less than it has already
+        lo = Math.max(0, Math.min(lo, est - 0.05)); hi = Math.max(hi, est + 0.1);
+        const r2 = x => +x.toFixed(2);
+        return { pct: r2(est), lo: r2(lo), hi: r2(hi), kind: b === 1 ? 'light' : 'tool', steps: k, n };
+      }
       // From the prompt text itself (the page's Try-it box). Nothing is kept.
       const fromPrompt = (text, opts, rows) => predict({ verbs: verbsOf(text), first: !(opts && opts.followup), ctxK: (opts && opts.ctxK) || 0 }, rows);
-      return { MODEL_V, K, PRIORS, KINDS, NAMES, VERBS, verbsOf, kind, rowKind, usable, predict, fromPrompt };
+      return { MODEL_V, K, PRIORS, KINDS, NAMES, VERBS, verbsOf, kind, rowKind, usable, predict, fromPrompt, LIVE_PRIORS, live };
     });
     return module.exports;
   })();
@@ -352,7 +372,23 @@
     return { kind: e.kind, pct: e.pct, lo: e.lo, hi: e.hi, n: e.n };
   }
   const TOL = 0.05;  // readings are rounded to 0.1, as in score.js
-  let curEst = null;
+  let curEst = null, curLive = null;
+  // v0.5.0: live estimate while the reply runs. Every 4 s the conversation data is read (a claude.ai fetch, no Claude
+  // usage): tool calls so far (k) and tokens so far. No tool call yet = light turn; each call moves it up a band
+  // (UsageModel.live). The row keeps the estimate that mattered: the first one that saw a tool call, else the last
+  // light one, with live_s = seconds after send, so score.js can grade it like the estimate at send.
+  async function liveStats(ownText) {
+    try {
+      const path = await convPath(); if (!path || path.length < 2) return null;
+      const last = path[path.length - 1], prev = path[path.length - 2];
+      if (last.sender !== 'assistant' || prev.sender !== 'human' || said(prev) !== (ownText || '').trim()) return null;
+      const size = m => JSON.stringify(m.content ?? m.text ?? '').length + (m.attachments ? JSON.stringify(m.attachments).length : 0);
+      const blocks = Array.isArray(last.content) ? last.content : [];
+      const k = blocks.filter(b => b && b.type === 'tool_use').length + 1;
+      const prior = path.slice(0, -2).reduce((n, m) => n + size(m), 0);
+      return { k, wtok_k: turnTokens(prior, size(prev), last).wtok_k };
+    } catch { return null; }
+  }
 
   // ---------- one turn ----------
   // v0.1.1: a send during a turn no longer gets dropped. It cuts the running turn short
@@ -386,8 +422,21 @@
     // wait for the reply: streaming starts, then ends and stays ended for 3 s
     let seen = false, quietSince = 0;
     const started = Date.now();
+    let livePoll = 0, liveBusy = false, kept = null; curLive = null;
+    const liveTick = () => {
+      if (liveBusy || Date.now() - livePoll < 4000 || Date.now() - started < 3000) return;
+      livePoll = Date.now(); liveBusy = true;
+      liveStats(text).then(ls => {
+        if (!ls || !busy) return;
+        const tr = tokRate(), L = UsageModel.live(ls.k, rows(), tr ? ls.wtok_k * tr.r : null);
+        L.s = Math.round((Date.now() - t0) / 1000); curLive = L;
+        if (!kept || kept.kind === 'light') kept = L;  // first tool-turn estimate wins; light ones keep updating
+        paint(null, true);
+      }).finally(() => { liveBusy = false; });
+    };
     if (!wasCut) await new Promise(res => {
       const iv = setInterval(() => {
+        liveTick();
         const s = streaming();
         if (s) { seen = true; quietSince = 0; }
         else if (seen || Date.now() - started > 20_000) { quietSince ||= Date.now(); if (Date.now() - quietSince > 3_000) { clearInterval(iv); res(); } }
@@ -432,11 +481,13 @@
       w_cost: before && after && before.week != null && after.week != null && after.week >= before.week - 0.05
         ? +(after.week - before.week).toFixed(2) : '',
       est_pct: est.pct, est_lo: est.lo, est_hi: est.hi, est_kind: est.kind,
+      live_kind: kept ? kept.kind : '', live_steps: kept ? kept.steps : '', live_pct: kept ? kept.pct : '',
+      live_lo: kept ? kept.lo : '', live_hi: kept ? kept.hi : '', live_s: kept ? kept.s : '',
       tok_read_k: cs ? cs.tok.read_k : '', tok_new_k: cs ? cs.tok.new_k : '', tok_out_k: cs ? cs.tok.out_k : '', wtok_k: cs ? cs.tok.wtok_k : '',
     };
     const all = rows(); all.push(row); set('rows', all);
     const tx = texts(); tx[row.id] = text; set('texts', tx);
-    lastAfter = after; cut = null; busy = false; curEst = null; paint(row);
+    lastAfter = after; cut = null; busy = false; curEst = null; curLive = null; paint(row);
   }
   const sleep = ms => new Promise(r => setTimeout(r, Math.max(0, ms)));
 
@@ -518,6 +569,7 @@
     let line = '';
     if ((logging || busy) && curEst) {
       line = `<div>est <b>${fmtP(curEst.pct)}</b> <span style="opacity:.6">(${fmtP(curEst.lo)}–${fmtP(curEst.hi)}, ${(UsageModel.NAMES[curEst.kind] || curEst.kind).toLowerCase()}${curEst.n ? ', learned from ' + curEst.n + ' of yours' : ''})</span> · <span style="color:#5ef0ff">logging…</span></div>`;
+      if (curLive) line += `<div>live <b style="color:${curLive.kind === 'tool' ? '#ffb547' : '#5dffb0'}">${fmtP(curLive.pct)}</b> <span style="opacity:.6">(${fmtP(curLive.lo)}–${fmtP(curLive.hi)}, ${curLive.kind === 'tool' ? `tool turn · ${curLive.steps - 1} tool call${curLive.steps > 2 ? 's' : ''}` : 'light so far'}${curLive.n ? ', from ' + curLive.n + ' of yours' : ''})</span></div>`;
     } else if (last) {
       const has = last.cost !== '' && last.est_pct !== '' && last.est_pct != null;
       const inr = has && +last.cost >= +last.est_lo - TOL && +last.cost <= +last.est_hi + TOL;

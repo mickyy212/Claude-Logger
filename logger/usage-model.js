@@ -66,7 +66,26 @@
     const r2 = x => +x.toFixed(2);
     return { pct: r2(est), lo: r2(lo), hi: r2(hi), kind: k, n, chat: r2(chat) };
   }
+  // LIVE estimate (v0.5.0): once the reply is running, the steps taken so far say far more than the prompt's words.
+  // A reply with no tool call yet is a light turn; each tool call moves it up a band. Priors per band = 20th/50th/80th
+  // percentile of logger.csv turns (src=api, clean, 41 rows, 2026-12-12) whose FINAL step count reached that band;
+  // own rows take over as they pile up (same n/(n+K) blend). sofar = token-priced cost so far (or null).
+  const LIVE_PRIORS = {  // steps so far (1 = no tool call yet): [estimate, low, high]
+    1: [0.12, 0.05, 0.25], 2: [1.1, 0.4, 1.5], 3: [1.3, 0.8, 1.7], 4: [1.4, 1.1, 1.7], 8: [2.6, 1.4, 3.3],
+  };
+  const band = k => k >= 8 ? 8 : k >= 4 ? 4 : k >= 3 ? 3 : k >= 2 ? 2 : 1;
+  function live(k, rows, sofar) {
+    const b = band(k), P = LIVE_PRIORS[b];
+    const own = (rows || []).filter(r => usable(r) && /src=api/.test(r.tags || '') && (b === 1 ? +r.steps_est === 1 : +r.steps_est >= b))
+      .map(r => +r.cost).sort((x, y) => x - y);
+    const n = own.length, w = n / (n + K), mix = (prior, p) => n ? (1 - w) * prior + w * pct(own, p) : prior;
+    let est = mix(P[0], 0.5), lo = mix(P[1], 0.2), hi = mix(P[2], 0.8);
+    if (sofar != null && isFinite(sofar)) { lo = Math.max(lo, sofar); est = Math.max(est, sofar * 1.2); hi = Math.max(hi, est + 0.2); }  // can't cost less than it has already
+    lo = Math.max(0, Math.min(lo, est - 0.05)); hi = Math.max(hi, est + 0.1);
+    const r2 = x => +x.toFixed(2);
+    return { pct: r2(est), lo: r2(lo), hi: r2(hi), kind: b === 1 ? 'light' : 'tool', steps: k, n };
+  }
   // From the prompt text itself (the page's Try-it box). Nothing is kept.
   const fromPrompt = (text, opts, rows) => predict({ verbs: verbsOf(text), first: !(opts && opts.followup), ctxK: (opts && opts.ctxK) || 0 }, rows);
-  return { MODEL_V, K, PRIORS, KINDS, NAMES, VERBS, verbsOf, kind, rowKind, usable, predict, fromPrompt };
+  return { MODEL_V, K, PRIORS, KINDS, NAMES, VERBS, verbsOf, kind, rowKind, usable, predict, fromPrompt, LIVE_PRIORS, live };
 });

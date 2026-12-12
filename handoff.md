@@ -1,5 +1,5 @@
 # Duet usage meter — handoff (one page)
-Updated 2026-12-12 13:55 ET. Keep this file to about one page: every session reads it first. Full history, old
+Updated 2026-12-12 14:10 ET. Keep this file to about one page: every session reads it first. Full history, old
 rules and every past measurement are in `handoff-archive.md`; open it only for a specific detail.
 
 ## STANDING RULES
@@ -24,9 +24,14 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
 
 ## CURRENT STATE
 - **Direction (from Maude's review, maude/review.md):** cost is decided by the number of tool steps, which isn't
-  known before send. Plan: (1) token cost ✓, (2) honest scoring ✓, (8) less overhead ✓, then (4) two-stage
-  prediction with a **live estimate** that updates once the reply shows its first tool call.
-- **Logger v0.4.0** (pushed 13:45, not yet seen on live claude.ai): rows carry tok_read_k / tok_new_k /
+  known before send. Done: (1) token cost, (2) honest scoring, (8) less overhead, and a **live estimate**
+  (Claude's own idea, not in the review) that updates once the reply shows its first tool call.
+- **Logger v0.5.0** (pushed 14:10; tested on a mock claude.ai page only): every 4 s while a reply runs it reads
+  the conversation data and shows `live X% (light so far | tool turn · n tool calls)`, bands 1/2/3/4+/8+ steps
+  (UsageModel.live, priors from the 41 clean api rows). Row keeps live_kind/steps/pct/lo/hi/s; score.js grades
+  it as `LIVE (during reply)`. Simulated on the 41 rows (optimistic: priors from the same rows): 78% in range,
+  width 0.66, interval score 2.76 vs always-the-median 80% / 1.40 / 3.40 = the first thing to beat the baseline.
+- **Tokens (v0.4.0+)**: rows carry tok_read_k / tok_new_k /
   tok_out_k / wtok_k. `logger/tokens.js` fits % per 1k weighted tokens (needs v0.4.0 rows; none yet).
   Unverified: tool_result blocks assumed inside the assistant message (as steps_est already assumes).
 - **Scoring** (score.js, 13:55): NEW is graded leave-one-chat-out; a SCORECARD compares models with baselines
@@ -48,11 +53,12 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
 ## NEXT
 1. Joey: let Tampermonkey update the logger (box shows the new version), use Claude normally, export.
 2. Import; run tokens.js: does wtok_k track cost (Maude's proxy got 0.95)? Check tool-heavy rows.
-3. Score the live estimate once 20+ rows have it.
+3. Score the live estimate (`LIVE (during reply)`) once 20+ rows have it; check it on real tool turns.
 4. Show the scorecard on the site.
 
 ## CHANGELOG
 Newest first. Keep the last ~10 lines here; move older ones to the top of the CHANGELOG in handoff-archive.md.
+- [Claude web session] 2026-12-12 14:10 — LOGGER v0.5.0, LIVE ESTIMATE: live polling of the conversation data during a reply, light/tool-turn bands (UsageModel.live, synced), live_* columns, box line; import.js accepts v0.4.0 files; score.js grades LIVE (during reply). Mock-page test: send est 0.6 missed, live switched to tool turn 1.1 at 7 s, real 1.6. Files touched: logger/duet-logger.user.js, logger/usage-model.js, logger/import.js, logger/score.js, logger/README.md, handoff.md.
 - [Claude web session] 2026-12-12 13:55 — Maude fixes 2 + 8: score.js scorecard (baselines, interval score, usage above range, heavy turns, leave-one-chat-out) → browser-calibration/scorecard.json; handoff cut to one page (old one → handoff-archive.md); Tracker mode retired. Files touched: logger/score.js, browser-calibration/logger-scored.csv, browser-calibration/scorecard.json, handoff.md, handoff-archive.md, CLAUDE.md, STAR-SOVEREIGN-REF.md.
 - [Claude web session] 2026-12-12 13:45 — LOGGER v0.4.0, TOKEN COST (Maude fix 1): token columns, logger/tokens.js, import.js accepts v0.2.0–0.3.2 files, kit gets tokens.js. Files touched: logger/duet-logger.user.js, logger/import.js, logger/tokens.js, logger/make-kit.js, logger/README.md, handoff.md.
 - [Claude web session] 2026-12-12 13:31 — HANDOFF: 5h<->weekly conversion figures and plan saved, on hold. Files touched: handoff.md.

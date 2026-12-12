@@ -107,6 +107,7 @@ for (const k of [...new Set(out.map(o => o.kind))]) { const s = out.filter(o => 
     'NEW (per kind)':        r => newPred(r, fit(use.filter(x => x.chat !== r.chat))),
     'OLD (shipped before)':  r => oldPred(r),
     'LIVE (logger at send)': r => r.est_pct === '' || r.est_pct == null ? null : { p: +r.est_pct, lo: +r.est_lo, hi: +r.est_hi },
+    'LIVE (during reply)':   r => r.live_pct === '' || r.live_pct == null ? null : { p: +r.live_pct, lo: +r.live_lo, hi: +r.live_hi },
     'baseline: median':      r => { const o = others(r); return { p: med(o), lo: q(o, 0.1), hi: q(o, 0.9) }; },
     'baseline: last turn':   r => { const l = prevIn(r); if (l == null) { const o = others(r); return { p: med(o), lo: q(o, 0.1), hi: q(o, 0.9) }; } return { p: l, lo: Math.max(0, l - 0.1), hi: l + 0.1 }; },
     'baseline: fixed 0–0.45': () => ({ p: 0.2, lo: 0, hi: 0.45 }),
