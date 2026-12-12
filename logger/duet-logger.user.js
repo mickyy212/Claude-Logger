@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Duet usage logger
 // @namespace    duet
-// @version      0.6.1
+// @version      0.6.2
 // @updateURL    https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @downloadURL  https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @description  Logs the cost of every claude.ai prompt (5h and weekly usage before/after, chat size, pause, steps, reply size) and every weekly tick. No Claude steps, no usage.
@@ -288,7 +288,7 @@
     return t.filter(Boolean);
   }
   const main = () => {
-  const V = '0.6.1';
+  const V = '0.6.2';
   const START_CTX_K = 38;          // fixed start of a chat (system prompt + tools), see the plan
   const IDLE_POLL_MS = 60_000;     // idle reading, to spot usage from other devices
   const AFTER_WAITS = [3_000, 12_000];
@@ -893,13 +893,13 @@
     const w = wk ? ` <span style="opacity:.6">· W ${wk.w}%</span>` : '';
     let line = '';
     if ((logging || busy) && curEst) {
-      line = `<div>est ${goldC(curEst.pct)} <span style="opacity:.6">(${fmtP(curEst.pct)}, ${fmtP(curEst.lo)}–${fmtP(curEst.hi)}, ${(UsageModel.NAMES[curEst.kind] || curEst.kind).toLowerCase()}${curEst.n ? ', learned from ' + curEst.n + ' of yours' : ''})</span> · <span style="color:#5ef0ff">logging…</span></div>`;
-      if (curLive) line += `<div>live ${goldC(curLive.pct)} <span style="opacity:.6">(${fmtP(curLive.pct)}, ${fmtP(curLive.lo)}–${fmtP(curLive.hi)}, ${curLive.kind === 'tool' ? `tool turn · ${curLive.steps - 1} tool call${curLive.steps > 2 ? 's' : ''}` : 'light so far'}${curLive.n ? ', from ' + curLive.n + ' of yours' : ''})</span></div>`;
+      line = `<div>est <b>${fmtC(curEst.pct)}</b> <span style="opacity:.6">(${fmtP(curEst.pct)}, ${fmtP(curEst.lo)}–${fmtP(curEst.hi)}, ${(UsageModel.NAMES[curEst.kind] || curEst.kind).toLowerCase()}${curEst.n ? ', learned from ' + curEst.n + ' of yours' : ''})</span> · <span style="color:#5ef0ff">logging…</span></div>`;
+      if (curLive) line += `<div>live <b>${fmtC(curLive.pct)}</b> <span style="opacity:.6">(${fmtP(curLive.pct)}, ${fmtP(curLive.lo)}–${fmtP(curLive.hi)}, ${curLive.kind === 'tool' ? `tool turn · ${curLive.steps - 1} tool call${curLive.steps > 2 ? 's' : ''}` : 'light so far'}${curLive.n ? ', from ' + curLive.n + ' of yours' : ''})</span></div>`;
     } else if (last) {
       const has = last.cost !== '' && last.est_pct !== '' && last.est_pct != null;
       const inr = has && +last.cost >= +last.est_lo - TOL && +last.cost <= +last.est_hi + TOL;
       const tag = !has ? '' : /cut=1/.test(last.tags) ? '<span style="opacity:.6">cut</span>' : inr ? '<span style="color:#5dffb0">in range</span>' : '<span style="color:#ff6b5e">out of range</span>';
-      const a = last.cost === '' ? (last.reset ? 'reset' : '?') : `</b>${goldC(last.cost)} <span style="opacity:.6">(${fmtP(last.cost)})</span><b>`;
+      const a = last.cost === '' ? (last.reset ? 'reset' : '?') : `${fmtC(last.cost)}</b> <span style="opacity:.6">(${fmtP(last.cost)})</span><b>`;
       const wc = last.cost !== '' && +last.cost >= 0 ? ` <span style="opacity:.6" title="${(() => { const w = wRate(); return w.own ? `rate ${w.r.toFixed(2)} (${w.lo.toFixed(2)}–${w.hi.toFixed(2)}) 5h pts per weekly pt, measured here` : 'rate 6.1 5h pts per weekly pt (Duet default until weekly rises 1 pt here)'; })()}">· ≈W +${fmtW(+last.cost / wRate().r)}%</span>` : '';
       const tr = last.wtok_k !== '' && last.wtok_k != null ? tokRate() : null;
       const tk = last.wtok_k === '' || last.wtok_k == null ? '' : tr
@@ -907,9 +907,14 @@
         : ` <span style="opacity:.6" title="weighted tokens; a % appears once your clean turns add up to 2 points">· ${last.wtok_k}k tok</span>`;
       line = `<div>last: <b>${a}</b>${tk}${last.est_pct !== '' && last.est_pct != null ? ` vs est ${fmtC(last.est_pct)}` : ''} ${tag}${wc}</div>`;
     }
+    // v0.6.2: the coin headline sits at the very top of the box (Joey, 2026-12-12 15:58): live while the reply runs,
+    // else the estimate at send, else the last turn's real cost.
+    const busyNow = (logging || busy) && curEst;
+    const top = busyNow ? (curLive ? `${goldC(curLive.pct)} <span style="opacity:.6">live</span>` : `${goldC(curEst.pct)} <span style="opacity:.6">est</span>`)
+      : last && last.cost !== '' ? `${goldC(last.cost)} <span style="opacity:.6">last turn</span>` : '';
     const im = importInfo();
     const rem = im.due ? `<div style="color:#ffb547;margin-top:2px">Import due: ${im.fresh} new turns. Click <b>CSV</b> + <b>weekly CSV</b>, then in a fresh chat say "import my Duet export". <button data-a="later">later</button></div>` : '';
-    panel.innerHTML = `<b>Usage</b> <span style="opacity:.5">v${V}</span> <span style="opacity:.6">· ${n} rows · ${im.fresh} since export</span>${w}${line}${rem}
+    panel.innerHTML = `${top ? `<div style="margin-bottom:1px">${top}</div>` : ''}<b>Usage</b> <span style="opacity:.5">v${V}</span> <span style="opacity:.6">· ${n} rows · ${im.fresh} since export</span>${w}${line}${rem}
       <div style="margin-top:2px;display:flex;gap:3px;flex-wrap:nowrap">
       <button data-a="csv">CSV</button><button data-a="wcsv">weekly CSV</button><button data-a="text">texts (local)</button><button data-a="tags">tags</button><button data-a="clear">clear</button></div>`;
     panel.querySelectorAll('button').forEach(b => { b.style.cssText = 'font:9px system-ui;padding:0 4px;border-radius:4px;border:0;cursor:pointer'; });
