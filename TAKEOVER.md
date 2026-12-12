@@ -21,6 +21,8 @@ A side project, the **Claude Coin**, measures each Monday how much work a Claude
 ## 3. How Joey talks to you
 - "Recall repo USAGE" = open this repo and resume from handoff.md. "Recall Duet Coin Test" = follow coin/TEST.md only.
   "Recall Duet Script Logger Install" = follow logger/INSTALL.md only (for anyone, never copies Joey's data).
+- **"Closing Now"** = push all new relevant data, update handoff.md, move any chat-only reminder into a scheduled
+  task, and give him the next-chat prompt. He deletes the chat after, so nothing may live only in it.
 - He says **"go on recommended"** to mean: do the next step you proposed. Say plainly what you recommend.
 - He likes plain English, short sections, honest numbers (say when a result is weak), and pushes done for him.
 - **Push permission is granted**: commit and push without asking (CLAUDE.md). Repo is public: never commit prompt
@@ -40,6 +42,8 @@ different account (or plan) while the logger runs:
   coin from another plan as the same series.
 
 ## 5. The Monday Claude Coin task (lives on the OLD account)
+- Account B (the takeover account) has a one-off report-only task "Duet: Monday coin check" (trig_01Bx3XiEFo7MYC6LUbYjSgWa,
+  Mon 2026-12-14 16:15 ET).
 - Scheduled task "Weekly Claude Coin test" (id `trig_01MkE6Kz8GkjXJd21EAUigpW`), Mondays 14:23 ET, runs on Joey's
   computer with Claude in Chrome, push notification at start and end. First run: **Monday 2026-12-14**.
 - It belongs to the old account. If that account's usage is exhausted or it fails, nobody else gets the alert.

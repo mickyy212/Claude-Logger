@@ -17,6 +17,7 @@ If the request is `Recall Duet Coin Test`, follow `coin/TEST.md` only: skip the 
 3. *(Joey's PC only.)* git/gh may be missing from the shell PATH. If so, prepend `C:\Program Files\Git\cmd;C:\Program Files\GitHub CLI`.
 
 ## Rules
+- **"Closing Now"** (Joey, 2026-12-12 14:42): push all new relevant data and changes to both branches (permission granted), update handoff.md CURRENT STATE / NEXT / CHANGELOG so the next chat can resume from the repo alone, move anything this chat set up that lives only in the chat (reminders, scheduled check-ins) into a standalone scheduled task or into handoff.md, then give Joey the prompt for the next chat. Assume the chat will be deleted and can't be referenced later. Never keep state only in a chat: whatever matters goes in the repo or a scheduled task.
 - **Predict before any non-trivial task** *(Claude Code on Joey's PC, where the dashboard runs; elsewhere give a rough estimate in words)*. Estimate the steps (API calls) from your plan, then call
   `GET http://127.0.0.1:3457/api/predict?cat=<shell|edit|chat|web|agent|look>&steps=<n>&label=<short task>`
   and quote the % and time with their ranges. Each call is logged and later scored against what the turn really used.

@@ -1,8 +1,9 @@
 # Duet usage meter — handoff (one page)
-Updated 2026-12-12 14:42 ET (account B). **New account taking over? Read TAKEOVER.md first.** Keep this file to about one page: every session reads it first. Full history, old
+Updated 2026-12-12 14:46 ET (account B). **New account taking over? Read TAKEOVER.md first.** Keep this file to about one page: every session reads it first. Full history, old
 rules and every past measurement are in `handoff-archive.md`; open it only for a specific detail.
 
 ## STANDING RULES
+- **"Closing Now"** (Joey, 2026-12-12 14:42): push all new relevant data and changes to both branches (permission granted), update handoff.md CURRENT STATE / NEXT / CHANGELOG so the next chat can resume from the repo alone, move anything this chat set up that lives only in the chat (reminders, scheduled check-ins) into a standalone scheduled task or into handoff.md, then give Joey the prompt for the next chat. Assume the chat will be deleted and can't be referenced later.
 - **Push permission granted** (Joey, 2026-12-11 14:34): push without asking or showing the diff. Push to both
   `claude/project-thread-w7kn1k` and `main`, identical. The repo is public: never commit `data/`, `state/`,
   prompt text, usernames or emails.
@@ -53,8 +54,8 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
 
 - **Account handover (14:40)**: a new Claude account takes over while the old one's weekly usage resets. The
   Monday coin task (trig_01MkE6Kz8GkjXJd21EAUigpW, Mon 14:23 ET) still lives on the OLD account: check Monday that
-  coin/coin.csv got a row; if not, run `Recall Duet Coin Test`. The new account's session also set itself a check
-  for Mon 16:15 ET.
+  coin/coin.csv got a row; if not, run `Recall Duet Coin Test`. Account B also has a one-off scheduled task "Duet:
+  Monday coin check" (trig_01Bx3XiEFo7MYC6LUbYjSgWa, Mon 2026-12-14 16:15 ET, cloud, push) that only reports.
 - **The logger's Chrome is now on the NEW account only** (Joey, 14:28). Rows from 14:27 on (chat 5p1s8a onward) are
   account B; weekly jumped 98.2 → 2.3 there (logged as reset=1). Rows before are account A. Both are **Pro**. Joey won't
   type tags: `browser-calibration/accounts.json` lists switches by row id and import.js tags new rows acct=/plan=.
@@ -77,6 +78,7 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
 
 ## CHANGELOG
 Newest first. Keep the last ~10 lines here; move older ones to the top of the CHANGELOG in handoff-archive.md.
+- [Claude web session, account B] 2026-12-12 14:46 — CLOSING NOW RULE: Joey's "Closing Now" = push everything, update handoff, move chat-only reminders into scheduled tasks, give the next-chat prompt (CLAUDE.md, handoff, TAKEOVER). Monday coin check moved from an in-chat reminder to standalone task trig_01Bx3XiEFo7MYC6LUbYjSgWa. Files touched: CLAUDE.md, TAKEOVER.md, handoff.md.
 - [Claude web session, account B] 2026-12-12 14:42 — ACCOUNT TAGS AT IMPORT: browser-calibration/accounts.json (a until 2026-12-12 19:27 UTC, then b; both Pro); import.js adds acct=/plan= to new rows unless the box set acct=. Monday 16:15 ET coin check rescheduled (linking Joey's computer cancelled the first). Files touched: browser-calibration/accounts.json, logger/import.js, TAKEOVER.md, handoff.md.
 - [Claude web session, account B] 2026-12-12 14:45 — LOGGER v0.5.2, LIVE ESTIMATE FIX: the live estimate now reads the reply's stream as it arrives (wraps page fetch, reads a clone of the completion response for tool_use blocks; @grant unsafeWindow) plus the page's tool rows, polled every 2 s; tags livesrc=stream|page|data. Mock claude.ai test (local server streaming SSE): tool call seen at 4 s of a 15 s reply, row livesrc=stream. Docs updated. Files touched: logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md.
 - [Claude web session, account B] 2026-12-12 14:35 — EXPORT: +45 turn rows (118), +54 weekly ticks (95). score.js: 52 trusted; NEW 73% in range, int. score 7.46 vs median 6.83 (still no model beats the median); LIVE (during reply) 3 rows. tokens.js: 6 rows with tokens, too few for the fit; by hand 5 tool turns r=0.98. Found: live estimate fires only at reply end; logger Chrome switched to account B at 14:27. Files touched: browser-calibration/logger.csv, logger-weekly.csv, logger-scored.csv, logger-fit.json, scorecard.json, batches.json, handoff.md, handoff-archive.md.
@@ -85,4 +87,3 @@ Newest first. Keep the last ~10 lines here; move older ones to the top of the CH
 - [Claude web session] 2026-12-12 14:30 — SITE: headline accuracy now tests each prompt against other chats only (as score.js), so it can't learn from the same conversation; gauge 68% → 50% on the 22 trusted prompts (starting estimates alone: 27%). Files touched: index.html, handoff.md.
 - [Claude web session] 2026-12-12 14:25 — TRUSTED DATA ONLY (Joey: show only data we're confident of; don't change logged data): UsageModel.trusted/whyNot (v0.1.2+, src=api, other_usage=0, no part=1, plus usable); site, box learning (logger v0.5.1) and score.js use it; site says what was left out and why, links the raw data. logger.csv untouched. Now 22 of 73 rows from 4 chats; NEW 64% in range (chat-held-out), median baseline still better (3.16 vs 4.87). Files touched: logger/usage-model.js, logger/duet-logger.user.js, logger/score.js, index.html, browser-calibration/logger-scored.csv, logger-fit.json, scorecard.json, handoff.md.
 - [Claude web session] 2026-12-12 14:10 — LOGGER v0.5.0, LIVE ESTIMATE: live polling of the conversation data during a reply, light/tool-turn bands (UsageModel.live, synced), live_* columns, box line; import.js accepts v0.4.0 files; score.js grades LIVE (during reply). Mock-page test: send est 0.6 missed, live switched to tool turn 1.1 at 7 s, real 1.6. Files touched: logger/duet-logger.user.js, logger/usage-model.js, logger/import.js, logger/score.js, logger/README.md, handoff.md.
-- [Claude web session] 2026-12-12 13:55 — Maude fixes 2 + 8: score.js scorecard (baselines, interval score, usage above range, heavy turns, leave-one-chat-out) → browser-calibration/scorecard.json; handoff cut to one page (old one → handoff-archive.md); Tracker mode retired. Files touched: logger/score.js, browser-calibration/logger-scored.csv, browser-calibration/scorecard.json, handoff.md, handoff-archive.md, CLAUDE.md, STAR-SOVEREIGN-REF.md.
