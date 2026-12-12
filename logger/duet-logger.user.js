@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Duet usage logger
 // @namespace    duet
-// @version      0.7.1
+// @version      0.7.2
 // @updateURL    https://raw.githubusercontent.com/mickyy212/Claude-Logger/main/logger/duet-logger.user.js
 // @downloadURL  https://raw.githubusercontent.com/mickyy212/Claude-Logger/main/logger/duet-logger.user.js
 // @description  Logs the cost of every claude.ai prompt (5h and weekly usage before/after, chat size, pause, steps, reply size) and every weekly tick. No Claude steps, no usage.
@@ -288,7 +288,7 @@
     return t.filter(Boolean);
   }
   const main = () => {
-  const V = '0.7.1';
+  const V = '0.7.2';
   const START_CTX_K = 38;          // fixed start of a chat (system prompt + tools), see the plan
   const IDLE_POLL_MS = 60_000;     // idle reading, to spot usage from other devices
   // v0.6.3: claude.ai's usage figure lags, so a turn's last +0.1–0.2 often lands after its 12 s after-reading. v0.6.2
@@ -833,7 +833,7 @@
   // ---------- one turn ----------
   // v0.1.1: a send during a turn no longer gets dropped. It cuts the running turn short
   // (that turn takes its after-reading now and is tagged cut=1), then logs as its own turn.
-  let busy = false, lastAfter = null, cut = null, wasCut = false, nextText = null, nextBeforeP = null;
+  let busy = false, lastAfter = null, cut = null, wasCut = false, nextText = null, nextBeforeP = null, cutAt = 0;
   const wait = ms => new Promise(res => { const t = setTimeout(res, Math.max(0, ms)); cut = () => { clearTimeout(t); wasCut = true; res(); }; });
   // v0.1.6: sends made while a turn is still being logged queue up IN ORDER (v0.1.5 let two waiting sends run at
   // once and overwrite each other). Each send takes its before-reading at the moment it is sent, and a turn that
@@ -846,7 +846,7 @@
     const beforeP = reading();
     if (busy) rpcPrev = rpcSnap();  // v0.5.8: keep the cut turn's own counts
     startRpc();  // v0.5.5: rpc tool counts belong to the newest send
-    if (busy) { if (nextText == null) { nextText = text; nextBeforeP = beforeP; } wasCut = true; if (cut) cut(); }
+    if (busy) { cutAt = t0; if (nextText == null) { nextText = text; nextBeforeP = beforeP; } wasCut = true; if (cut) cut(); }  // v0.7.2: cutAt for the ETA
     queued.push({ text, beforeP });
     chain = chain.then(() => runTurn(text, t0, attach, beforeP)).catch(e => { console.warn('[Duet] turn failed', e); busy = false; });
   }
@@ -859,7 +859,7 @@
     const prev = state.lastSend[chat];
     const est = estimate(feats.verbs, chatId() === 'new' || !(state.turns[chat] > 0), ctx); curEst = est; paint(null, true);
     const etaP = EtaModel.predict(EtaModel.features(text, attach), etaRows());  // v0.7.0: silent, logged only
-    let etaFirst = 0, etaLast = 0, etaHid = document.hidden ? 1 : 0, etaLive = null, etaCap = 0;
+    let etaFirst = 0, etaLast = 0, etaHid = document.hidden ? 1 : 0, etaLive = null, etaCap = 0, etaDone = false;
     const pause = prev ? (t0 - prev) / 60000 : '';
     const before = await beforeP;
     const idleMoved = (state.idle || []).some(x => t0 - x < OTHER_MS);  // usage moved while nothing was sent (v0.6.3: 15 → 5 min)
@@ -898,7 +898,7 @@
         const s = streaming();
         if (s) { seen = true; quietSince = 0; const nw = Date.now(); etaFirst ||= nw; etaLast = nw; }
         if (document.hidden) etaHid = 1;  // v0.7.0: hidden tabs throttle timers, so the timing isn't clean
-        else if (seen || Date.now() - started > 20_000) { quietSince ||= Date.now(); if (Date.now() - quietSince > 3_000) { clearInterval(iv); res(); } }
+        else if (seen || Date.now() - started > 20_000) { quietSince ||= Date.now(); if (Date.now() - quietSince > 3_000) { etaDone = seen; clearInterval(iv); res(); } }
         if (Date.now() - started > 30 * 60_000) { etaCap = 1; clearInterval(iv); res(); }  // 30-min cap
       }, 500);
       cut = () => { wasCut = true; clearInterval(iv); res(); };
@@ -929,8 +929,11 @@
     // timing that isn't clean instead of deleting it, keep its own model version per row, no text, own trust flag.
     function etaFields() {
       const r1 = x => Math.round(x * 10) / 10;
-      const secs = etaFirst ? r1(Math.max(0.1, ((wasCut ? Date.now() : etaLast) - t0) / 1000)) : '';
-      const flags = [wasCut ? 'cut=1' : '', etaHid ? 'hidden=1' : '', etaFirst ? '' : 'nostream=1', etaCap ? 'cap=1' : ''].filter(Boolean);
+      // v0.7.2: a send that lands after the reply finished streaming (during the after-readings) doesn't cut the TIMING
+      // (export 12 Dec 16:26: a finished 'capital' reply was flagged cut=1 with 25 s instead of ~1 s).
+      const etaCut = wasCut && !etaDone && !(etaLast && cutAt - etaLast > 1000);  // stream already off 1+ s at the next send = not cut
+      const secs = etaFirst ? r1(Math.max(0.1, ((etaCut ? Date.now() : etaLast) - t0) / 1000)) : '';
+      const flags = [etaCut ? 'cut=1' : '', etaHid ? 'hidden=1' : '', etaFirst ? '' : 'nostream=1', etaCap ? 'cap=1' : ''].filter(Boolean);
       const ok = secs !== '' && !flags.length ? 1 : 0;
       const stated = cs && cs.stated !== '' ? cs.stated : (() => { const el = replies()[n0]; return el ? EtaModel.statedEta(el.innerText || '') : ''; })();
       return {

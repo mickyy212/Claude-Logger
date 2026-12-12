@@ -127,6 +127,7 @@ Worker: Claude Duet Channel 1 (tracking channel, Goofy account). Updated 2026-12
 - Q1 (answered): Copy the log to a branch called main too? Joey 12:53: yes. main now exists with the same log.
 
 ## CHANGELOG
+- [Claude web session, account B] 2026-12-12 15:52 — EXPORT 15:50: +3 turn rows (158), +3 weekly ticks (136). First typed coin pair graded: 0.8 coins real vs 1.6 est (in range). New rows flagged other_usage=1. Files touched: browser-calibration/*, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:51 — COIN MODE TYPED YES/NO: estimate reply ends with `Continue? yes / no` as text; no AskUserQuestion menu (it hid the after-yes cost from the logger). COIN-MODE.md notes the first check (video 3.9 coins real vs 7.2 est). Files touched: coin/COIN-MODE.md, CLAUDE.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:53 — EXPORT 15:47: +1 turn row (155, other_usage=1 so untrusted), +3 weekly ticks (133). Coin-mode menu splits the turn: animation's real cost ≈ 2.3% (3.9 coins) vs 7.2 estimated. Scores unchanged. Files touched: browser-calibration/*, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:50 — EXPORT 15:44: +7 turn rows (154), +8 weekly ticks (130). First v0.5.8 rows: live tool id caught at 4–9 s on all; 3/6 rpc rows in range, 3 below (cheap single tool call). LIVE during reply beats the median (3.20 vs 5.46, 22 rows). Coin-mode menu may cut the logged turn. Files touched: browser-calibration/*, handoff.md, handoff-archive.md.

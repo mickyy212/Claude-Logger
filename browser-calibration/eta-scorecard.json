@@ -1,12 +1,12 @@
 {
- "updated": "2026-12-12T21:16",
- "rows_with_eta": 0,
+ "updated": "2026-12-12T21:27",
+ "rows_with_eta": 2,
  "trusted": 0,
  "chats": 0,
  "left_out": {
-  "cut": 0,
-  "hidden": 0,
-  "nostream": 0,
+  "cut": 1,
+  "hidden": 1,
+  "nostream": 1,
   "cap": 0
  },
  "models": [

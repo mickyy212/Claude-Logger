@@ -1,14 +1,14 @@
 {
- "rows": 24,
- "pts": 21.1,
- "rate_pct_per_ktok": 0.021403,
- "sd_pct": 9.1,
+ "rows": 27,
+ "pts": 27.7,
+ "rate_pct_per_ktok": 0.018844,
+ "sd_pct": 9.5,
  "weights": {
   "read": 0.1,
   "fresh": 1,
   "out": 5
  },
  "refit": null,
- "mae": 0.282,
- "mae_median_guess": 0.579
+ "mae": 0.348,
+ "mae_median_guess": 0.689
 }

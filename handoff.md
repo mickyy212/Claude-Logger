@@ -1,5 +1,5 @@
 # Duet usage meter — handoff (one page)
-Updated 2026-12-12 16:25 ET (account B). **New account taking over? Read TAKEOVER.md first.** Keep this file to about one page: every session reads it first. Full history, old
+Updated 2026-12-12 16:35 ET (account B). **New account taking over? Read TAKEOVER.md first.** Keep this file to about one page: every session reads it first. Full history, old
 rules and every past measurement are in `handoff-archive.md`; open it only for a specific detail.
 
 ## STANDING RULES
@@ -28,6 +28,11 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
   `node browser-calibration/batches.js` → commit batches.json → push both branches.
 
 ## CURRENT STATE
+- **Export 16:26 (first v0.7.1 rows, 2):** ETA columns arrive and import fine; weekly eta_* filled. Both rows untrusted for
+  ETA: 'capital' reply flagged cut=1 though it had finished (next send landed in the after-wait) → **fixed in v0.7.2**
+  (mock-tested); weather turn hidden=1;nostream=1 (tab hidden), live ETA fired at 9 s. v0.7.1 rows still other_usage=1:
+  idle stamps left by v0.6.2 in the 5 min before install (should clear). Scorecard 76 trusted: LIVE during reply 4.26
+  beats median 5.79 (25 rows); tokens r=0.89 (27 rows).
 - **Repo renamed Duet- → Claude-Logger (16:22, Joey 16:09)** via Chrome. Links in the repo updated, logger v0.7.1 (new
   update URL), **live in Joey's Tampermonkey 16:24 ET**. Site: https://mickyy212.github.io/Claude-Logger (old /Duet- address is gone). Old git URLs redirect.
 - **ETA merged in (v0.7.0, 16:35, Joey 16:09):** the logger times every reply silently: 18 `eta_*` columns at the end of
@@ -153,6 +158,7 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
 
 ## CHANGELOG
 Newest first. Keep the last ~10 lines here; move older ones to the top of the CHANGELOG in handoff-archive.md.
+- [Claude web session, account B] 2026-12-12 16:35 — EXPORT 16:26 + LOGGER v0.7.2: +11 turn rows (181), +12 weekly ticks (154), first ETA rows. v0.7.2: ETA no longer flags cut=1 when the next send lands after the reply stopped streaming. Files touched: browser-calibration/*, logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 16:25 — REPO RENAMED to mickyy212/Claude-Logger (Chrome, GitHub settings). Links updated across the repo (not history/data); logger v0.7.1 = new update URL only. Files touched: README.md, TAKEOVER.md, coin/TEST.md, index.html, logger/*, maude/README.md, maude/index.html, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 16:35 — LOGGER v0.7.0 + ETA MERGE: silent ETA (reply time) in the exports only (`eta_*` columns, own model/flags/trust), box unchanged; Duet-ETA merged into eta/ (legacy tracker in eta/legacy/); eta/score.js + site ETA tab (#eta); import.js takes old and new headers; sync.js syncs both models. Files touched: logger/duet-logger.user.js, logger/import.js, logger/sync.js, logger/README.md, eta/*, index.html, browser-calibration/eta-scorecard.json, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 16:20 — LOGGER v0.6.3 (NEXT 00, measuring fix): a usage rise within 3 min of a turn's end is added to that turn (cost, after, late_delta, tag late_idle=) instead of flagging the next 15 min other_usage=1; only later rises count as other usage, window 5 min. Mock test: v0.6.2 flagged the next turn, v0.6.3 folds the lag and still flags a real later rise. Files touched: logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
@@ -162,4 +168,3 @@ Newest first. Keep the last ~10 lines here; move older ones to the top of the CH
 - [Claude web session, account B] 2026-12-12 16:00 — LOGGER v0.6.1: coin amounts in the box are 15 px gold (est, live, last). Display only. Files touched: logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:59 — COIN MODE BIG THRESHOLD 5%: typed yes/no only when the estimate is 5%+ of the 5-hour limit (≈8.4 coins), was 2 coins. Files touched: coin/COIN-MODE.md, CLAUDE.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:58 — CLAUDE COIN V2 + LOGGER v0.6.0: box shows est/live/last in coins with % (display only, COIN_PCT 0.593); import reminder 50 turns or 10+ and 2 days. Coin mode: one-line `~N coins` on every reply, typed yes/no only for big tasks (2+ coins). Files touched: logger/duet-logger.user.js, coin/COIN-MODE.md, CLAUDE.md, handoff.md, handoff-archive.md.
-- [Claude web session, account B] 2026-12-12 15:52 — EXPORT 15:50: +3 turn rows (158), +3 weekly ticks (136). First typed coin pair graded: 0.8 coins real vs 1.6 est (in range). New rows flagged other_usage=1. Files touched: browser-calibration/*, handoff.md, handoff-archive.md.
