@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Duet usage logger
 // @namespace    duet
-// @version      0.5.0
+// @version      0.5.1
 // @updateURL    https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @downloadURL  https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @description  Logs the cost of every claude.ai prompt (5h and weekly usage before/after, chat size, pause, steps, reply size) and every weekly tick. No Claude steps, no usage.
@@ -20,7 +20,7 @@
 
 (() => {
   'use strict';
-  const V = '0.5.0';
+  const V = '0.5.1';
   const START_CTX_K = 38;          // fixed start of a chat (system prompt + tools), see the plan
   const IDLE_POLL_MS = 60_000;     // idle reading, to spot usage from other devices
   const AFTER_WAITS = [3_000, 12_000];
@@ -326,11 +326,23 @@
       const rowKind = r => kind(r.verbs, String(r.turn) === '1');  // CSV rows hold strings, the userscript's own rows numbers
       // A logged turn with a real cost: no 5-hour reset, not cut short by the next send.
       const usable = r => r && r.cost !== '' && r.cost != null && !isNaN(+r.cost) && String(r.reset) === '0' && !/\bcut=1\b/.test(r.tags || '');
+      // TRUSTED (2026-12-12): only measurements we are confident in teach the model or count on the site. Besides usable:
+      // logger v0.1.2+ (earlier versions dropped quick sends, read a flat 38k chat size and 1 step, and had their costs
+      // repaired afterwards), read from claude.ai's conversation data (src=api, not the rougher page fallback), no usage
+      // from another chat or device in the same minutes (other_usage=0), and the whole reply seen (no part=1).
+      const verAtLeast = (v, min) => { const a = String(v || '0').split('.').map(Number), b = min.split('.').map(Number);
+        for (let i = 0; i < 3; i++) { if ((a[i] || 0) !== b[i]) return (a[i] || 0) > b[i]; } return true; };
+      const WHY = {  // why a measured row is left out, checked in this order
+        old: r => !verAtLeast(r.v, '0.1.2'), page: r => !/\bsrc=api\b/.test(r.tags || ''),
+        other: r => String(r.other_usage) === '1', part: r => /\bpart=1\b/.test(r.tags || ''),
+      };
+      const whyNot = r => !usable(r) ? 'unusable' : Object.keys(WHY).find(k => WHY[k](r)) || null;
+      const trusted = r => whyNot(r) === null;
       const pct = (s, p) => { if (!s.length) return null; const i = (s.length - 1) * p, a = Math.floor(i), b = Math.ceil(i); return s[a] + (s[b] - s[a]) * (i - a); };
       // f: {verbs, first, ctxK} or {kind, first, ctxK}. rows: logger.csv rows. Returns {pct, lo, hi, kind, n, chat}.
       function predict(f, rows) {
         const k = f.kind || kind(f.verbs, f.first);
-        const own = (rows || []).filter(r => usable(r) && rowKind(r) === k).map(r => +r.cost).sort((a, b) => a - b);
+        const own = (rows || []).filter(r => trusted(r) && rowKind(r) === k).map(r => +r.cost).sort((a, b) => a - b);
         const n = own.length, w = n / (n + K);
         const chat = !f.first && +f.ctxK > 40 ? 0.004 * (+f.ctxK - 40) : 0;  // long-chat add-on, prior only (own turns already include it)
         const P = PRIORS[k].map(x => x + chat);
@@ -351,7 +363,7 @@
       const band = k => k >= 8 ? 8 : k >= 4 ? 4 : k >= 3 ? 3 : k >= 2 ? 2 : 1;
       function live(k, rows, sofar) {
         const b = band(k), P = LIVE_PRIORS[b];
-        const own = (rows || []).filter(r => usable(r) && /src=api/.test(r.tags || '') && (b === 1 ? +r.steps_est === 1 : +r.steps_est >= b))
+        const own = (rows || []).filter(r => trusted(r) && (b === 1 ? +r.steps_est === 1 : +r.steps_est >= b))
           .map(r => +r.cost).sort((x, y) => x - y);
         const n = own.length, w = n / (n + K), mix = (prior, p) => n ? (1 - w) * prior + w * pct(own, p) : prior;
         let est = mix(P[0], 0.5), lo = mix(P[1], 0.2), hi = mix(P[2], 0.8);
@@ -362,7 +374,7 @@
       }
       // From the prompt text itself (the page's Try-it box). Nothing is kept.
       const fromPrompt = (text, opts, rows) => predict({ verbs: verbsOf(text), first: !(opts && opts.followup), ctxK: (opts && opts.ctxK) || 0 }, rows);
-      return { MODEL_V, K, PRIORS, KINDS, NAMES, VERBS, verbsOf, kind, rowKind, usable, predict, fromPrompt, LIVE_PRIORS, live };
+      return { MODEL_V, K, PRIORS, KINDS, NAMES, VERBS, verbsOf, kind, rowKind, usable, predict, fromPrompt, LIVE_PRIORS, live, trusted, whyNot };
     });
     return module.exports;
   })();

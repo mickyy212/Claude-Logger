@@ -106,6 +106,7 @@ footer{margin-top:80px;padding-top:20px;border-top:1px solid var(--rule);font-si
  <div><b id="r5">–</b><span>typical cost of a chat's first message</span></div>
  <div><b id="r6">–</b><span>typical cost of a reply after that</span></div>
 </div>
+<p class="small" id="trustnote" style="margin:14px 0 0;color:var(--amber)"></p>
 <p class="small dim" style="margin:12px 0 0">Costs are shown as a share of the 5-hour limit: 1% means one hundredth of it. "Inside the estimate" means the real cost fell within the range the estimate gave (to the nearest 0.1%, the step claude.ai reports in).</p>
 
 <nav class="tabs" id="tabs"><button class="ctab" data-t="coin">Claude Coin</button><button data-t="how">How it works</button><button data-t="try">Try it</button><button data-t="accuracy">Accuracy</button><button data-t="findings">Findings</button><button data-t="install">Install</button></nav>
@@ -241,13 +242,13 @@ function predict() {
   $('out').innerHTML = `<span class="small dim mono" style="letter-spacing:.12em">ESTIMATED COST</span><b>${e.pct}%</b><div class="rng">likely between ${e.lo}% and ${e.hi}% of the 5-hour limit</div><ul>${why.map(w => `<li>${w}</li>`).join('')}</ul>`;
 }
 function kinds() {
-  const u = LG.filter(M.usable);
+  const u = LG.filter(M.trusted);
   $('ukinds').innerHTML = M.KINDS.map(k => { const own = u.filter(r => M.rowKind(r) === k).map(r => +r.cost), e = M.predict({ kind: k, first: true }, LG); return { k, own, e }; })
     .sort((a, b) => b.own.length - a.own.length)
     .map(({ k, own, e }) => `<tr><td>${esc(NAME(k))}</td><td class="n">${own.length}</td><td class="n">${own.length ? f2(med(own)) + '%' : '–'}</td><td class="n">${e.pct}%</td><td class="n">${e.lo}–${e.hi}%</td><td class="n">${Math.round(own.length / (own.length + M.K) * 100)}%</td></tr>`).join('');
 }
 function findings(G, learn, start) {
-  const F = [], u = LG.filter(M.usable);
+  const F = [], u = LG.filter(M.trusted);
   if (G.length >= 10) F.push({ stat: `${Math.round(learn * 100)}%`, h: learn > start ? 'Learning from your prompts makes the estimates better' : 'Learning has not overtaken the starting estimates yet',
     p: `Using what it has learned from measured prompts, ${Math.round(learn * 100)}% of prompts landed inside the estimate. Using only the typical starting costs, ${Math.round(start * 100)}% did. The more prompts it sees, the more the estimate fits how you use Claude.` });
   const first = u.filter(r => r.turn === '1').map(r => +r.cost), fol = u.filter(r => r.turn !== '1').map(r => +r.cost);
@@ -267,7 +268,7 @@ function findings(G, learn, start) {
   $('finds').innerHTML = F.map(f => `<article class="panel find"><div class="stat">${f.stat}</div><h3>${esc(f.h)}</h3><p>${esc(f.p)}</p></article>`).join('') || '<div class="empty">Needs more measured prompts.</div>';
 }
 function render() {
-  const U = LG.filter(M.usable);
+  const U = LG.filter(M.trusted);
   const G = U.map(r => ({ r, e: loo(r) }));
   const learn = G.length ? G.filter(g => inR(g.r, g.e)).length / G.length : NaN;
   const start = U.length ? U.filter(r => inR(r, M.predict(fOf(r), []))).length / U.length : NaN;
@@ -280,7 +281,7 @@ function render() {
   $('r4').textContent = U.length; $('r5').innerHTML = isFinite(med(first)) ? f2(med(first)) + '<small>%</small>' : '–'; $('r6').innerHTML = isFinite(med(fol)) ? f2(med(fol)) + '<small>%</small>' : '–';
   chartPA(G);
   // running share, online; rolling last-20 learning vs starting
-  const idx = LG.map((r, i) => [r, i]).filter(([r]) => M.usable(r));
+  const idx = LG.map((r, i) => [r, i]).filter(([r]) => M.trusted(r));
   let hit = 0; const run = [], rl = [], rs = [], hl = [], hs = [];
   idx.forEach(([r, i], k) => { const ok = inR(r, online(r, i)); hit += ok; run.push(hit / (k + 1)); hl.push(ok); hs.push(inR(r, M.predict(fOf(r), [])));
     if (k >= 19) { rl.push(mean(hl.slice(-20))); rs.push(mean(hs.slice(-20))); } });
@@ -334,7 +335,13 @@ addEventListener('resize', () => { clearTimeout(window.__r); window.__r = setTim
 Promise.all(['browser-calibration/logger.csv', 'browser-calibration/logger-weekly.csv'].map(f => fetch(f + '?t=' + Date.now()).then(r => r.ok ? r.text() : '').catch(() => ''))).then(([a, b]) => {
   LG = a ? csv(a) : []; WK = b ? csv(b) : [];
   const last = LG[LG.length - 1];
-  $('upd').textContent = LG.length ? `${LG.filter(M.usable).length} prompts measured · newest ${last.date}` : 'no prompts measured yet';
+  $('upd').textContent = LG.length ? `${LG.filter(M.trusted).length} trusted prompts · newest ${last.date}` : 'no prompts measured yet';
+  // Only measurements we are confident in are shown (UsageModel.trusted). Say what was left out and why.
+  const WHYTXT = { unusable: 'had no clean cost (cut short by a quick next message, or crossed a 5-hour reset)', old: 'came from early logger versions that misread chat size and steps',
+    page: 'were read from the page instead of claude.ai\'s own data (rougher)', other: 'had usage from another chat or device mixed in', part: 'saw only part of the reply' };
+  const why = {}; LG.forEach(r => { const w = M.whyNot(r); if (w) why[w] = (why[w] || 0) + 1; });
+  const T = LG.filter(M.trusted), chats = new Set(T.map(r => r.chat)).size;
+  $('trustnote').innerHTML = `Showing only the ${T.length} of ${LG.length} logged prompts we're confident in${chats ? ` (from ${chats} chat${chats > 1 ? 's' : ''})` : ''}. Left out: ${Object.entries(why).map(([k, n]) => `${n} that ${WHYTXT[k] || k}`).join('; ')}. Nothing is deleted: every prompt stays in the <a href="browser-calibration/logger.csv" style="color:inherit">raw data</a>.${T.length < 50 ? ' With this few prompts, treat every number here as early.' : ''}`;
   render();
 });
 $('icopy').addEventListener('click', () => { navigator.clipboard.writeText($('icmd').textContent).then(() => { $('icopy').textContent = 'Copied'; setTimeout(() => $('icopy').textContent = 'Copy', 1500); }); });

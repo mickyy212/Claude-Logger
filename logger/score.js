@@ -57,7 +57,9 @@ function fit(train) {
 function newPred(r, F) { const f = F[kind(r)]; return f ? { p: f.pct, lo: f.lo, hi: f.hi } : oldPred(r); }
 
 // usable rows: a real cost, no 5h reset, not cut short (a cut turn's cost stops early)
-const use = rows.filter(r => r.cost !== '' && r.reset === '0' && !/cut=1/.test(r.tags));
+// v2026-12-12: only TRUSTED rows (logger/usage-model.js: v0.1.2+, src=api, no other usage, whole reply) are graded
+const UM = require('./usage-model.js');
+const use = rows.filter(UM.trusted);
 const inR = (a, x) => a >= x.lo - TOL && a <= x.hi + TOL;
 const full = fit(use), out = [];
 for (const r of use) {
@@ -73,7 +75,8 @@ fs.writeFileSync(path.join(DIR, 'logger-fit.json'), JSON.stringify({ rows: use.l
   old: prevOld || { followup: OLD.followup, short: OLD.short, read: OLD.read, artifact: OLD.artifact } }, null, 1) + '\n');
 const pc = k => Math.round(out.filter(o => o[k]).length / out.length * 100);
 const mae = k => (out.reduce((s, o) => s + Math.abs(o.actual - o[k]), 0) / out.length).toFixed(2);
-console.log(`${out.length} real turns graded (${rows.length - use.length} skipped: no cost, reset or cut short)`);
+{ const why = {}; rows.forEach(r => { const w = UM.whyNot(r); if (w) why[w] = (why[w] || 0) + 1; });
+  console.log(`${out.length} trusted turns graded; left out: ${Object.entries(why).map(([k, n]) => `${n} ${k}`).join(', ')}`); }
 console.log(`OLD numbers: ${pc('old_in')}% in range, average miss ±${mae('old_pred')}`);
 console.log(`NEW numbers (leave-one-chat-out): ${pc('new_in')}% in range, average miss ±${mae('new_pred')}`);
 console.log('fit:', JSON.stringify(full));

@@ -38,6 +38,7 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
   (median, last turn, fixed 0–0.45) on interval score, width, usage above range, heavy turns. Writes
   browser-calibration/scorecard.json. First result on 53 rows: **no model beats "always the median"** yet
   (NEW 3.57, median 3.13; heavy turns 4/14 vs 9/14).
+- **Trusted data only** (14:25): site, box and score.js count only UsageModel.trusted rows (22 of 73, 4 chats); raw logger.csv unchanged.
 - **Data**: 73 rows, all 12 Dec, one person, Opus 5.5 Medium, 9 logger versions, mostly Duet-building chats.
   Needs normal everyday use. Maude suggests freezing the logger version per data batch.
 - **Claude Coin**: 0.098% of a Pro week per coin (1021/week ±7.8%), run r20261212c. First Monday run
@@ -58,6 +59,7 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
 
 ## CHANGELOG
 Newest first. Keep the last ~10 lines here; move older ones to the top of the CHANGELOG in handoff-archive.md.
+- [Claude web session] 2026-12-12 14:25 — TRUSTED DATA ONLY (Joey: show only data we're confident of; don't change logged data): UsageModel.trusted/whyNot (v0.1.2+, src=api, other_usage=0, no part=1, plus usable); site, box learning (logger v0.5.1) and score.js use it; site says what was left out and why, links the raw data. logger.csv untouched. Now 22 of 73 rows from 4 chats; NEW 64% in range (chat-held-out), median baseline still better (3.16 vs 4.87). Files touched: logger/usage-model.js, logger/duet-logger.user.js, logger/score.js, index.html, browser-calibration/logger-scored.csv, logger-fit.json, scorecard.json, handoff.md.
 - [Claude web session] 2026-12-12 14:10 — LOGGER v0.5.0, LIVE ESTIMATE: live polling of the conversation data during a reply, light/tool-turn bands (UsageModel.live, synced), live_* columns, box line; import.js accepts v0.4.0 files; score.js grades LIVE (during reply). Mock-page test: send est 0.6 missed, live switched to tool turn 1.1 at 7 s, real 1.6. Files touched: logger/duet-logger.user.js, logger/usage-model.js, logger/import.js, logger/score.js, logger/README.md, handoff.md.
 - [Claude web session] 2026-12-12 13:55 — Maude fixes 2 + 8: score.js scorecard (baselines, interval score, usage above range, heavy turns, leave-one-chat-out) → browser-calibration/scorecard.json; handoff cut to one page (old one → handoff-archive.md); Tracker mode retired. Files touched: logger/score.js, browser-calibration/logger-scored.csv, browser-calibration/scorecard.json, handoff.md, handoff-archive.md, CLAUDE.md, STAR-SOVEREIGN-REF.md.
 - [Claude web session] 2026-12-12 13:45 — LOGGER v0.4.0, TOKEN COST (Maude fix 1): token columns, logger/tokens.js, import.js accepts v0.2.0–0.3.2 files, kit gets tokens.js. Files touched: logger/duet-logger.user.js, logger/import.js, logger/tokens.js, logger/make-kit.js, logger/README.md, handoff.md.
