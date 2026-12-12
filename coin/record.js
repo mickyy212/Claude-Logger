@@ -23,10 +23,10 @@ const wb = +rows[0].w_before, wa = +rows[rows.length - 1].w_after, wc = +(wa - w
 if (!(wc > 0)) bad(`weekly usage did not move (${wb} → ${wa}); use more repeats`);
 const c5 = rows.map(r => +r.cost).filter(x => isFinite(x)), m5 = c5.reduce((a, b) => a + b, 0) / c5.length;
 const coin = +(wc / n).toFixed(3), cpw = +(100 / coin).toFixed(1), err = Math.round(0.1 / wc * 100);
-const out = { date: rows[0].date, plan: 'Claude Pro', model: models[0].replace(/,/g, ' '), action: 'coin-v1', repeats: n, w_before: wb, w_after: wa, w_cost: wc, coin_pct: coin, coins_per_week: cpw };
+const out = { date: rows[0].date, plan: 'Claude Pro', model: models[0].replace(/,/g, ' '), action: 'coin-v1', repeats: n, w_before: wb, w_after: wa, w_cost: wc, coin_pct: coin, coins_per_week: cpw, err_pct: +(0.041 / wc * 100).toFixed(1), run };
 console.log(`run ${run}: ${n} actions on ${out.model}, weekly ${wb} → ${wa} (+${wc}) → 1 coin = ${coin}% of a Claude Pro week = ${cpw} coins per week (±${err}% from the 0.1 reading step). 5-hour cost per action: mean ${m5.toFixed(2)}, ${Math.min(...c5)}–${Math.max(...c5)}.`);
 if (dry) process.exit(0);
-const H = 'date,plan,model,action,repeats,w_before,w_after,w_cost,coin_pct,coins_per_week';
+const H = 'date,plan,model,action,repeats,w_before,w_after,w_cost,coin_pct,coins_per_week,err_pct,run';
 const have = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8').trim() : H;
 if (have.split('\n').some(l => l.startsWith(out.date + ',') && l.includes(`,${wb},${wa},`))) { console.log('already recorded'); process.exit(0); }
 fs.writeFileSync(OUT, have + '\n' + Object.values(out).join(',') + '\n');

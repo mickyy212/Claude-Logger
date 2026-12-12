@@ -35,5 +35,13 @@ Coin test v1. Use no tools and make no artifacts. Write the whole numbers from 1
 3. `node logger/score.js` then `node browser-calibration/batches.js` (fetch full history first: `git fetch --depth=1000 origin claude/project-thread-w7kn1k`).
 4. Commit and push to `claude/project-thread-w7kn1k` and `main` (permission granted by the owner), with a changelog line in `handoff.md`. The site's Claude Coin tab shows the new value on its own.
 
-## Driven mode (Claude in Chrome does the batch; used for r20261212c)
-If the user asks Claude to drive: precise readings from `claude.ai/api/organizations/<uuid>/usage` (`five_hour.utilization_precise`; weekly from the Usage box `W x%`). Each Chrome batch = reading → `claude.ai/new` → click (720,358) → type the prompt → Enter → 35 s of waits → `find` "Claude finished the response" → 4 s → reading; 2 actions per batch. The driver's own steps land between batches, so: coin weekly = (weekly rise over the whole span) × (sum of action 5h costs ÷ 5h rise over the whole span), divided by the number of actions. Write the row to coin.csv by hand (record.js needs logger rows). Rename the coin chats `delete` from the sidebar (⋯ → R) after the last reading, never this chat.
+## Driven mode (Claude in Chrome does the batch; the Monday scheduled task uses this)
+- Readings: `claude.ai/api/organizations/<uuid>/usage` → `five_hour.utilization_precise` (5h) and `seven_day.utilization_precise` (weekly; the Usage box `W x%` shows the same). Never commit the uuid.
+- Check the model picker says Opus 5.5 (usual effort) before the first action.
+- Each Chrome batch = reading → `claude.ai/new` → click the box (≈720,358) → type the prompt → Enter → ~35 s of waits → `find` "Claude finished the response" → `find` "four hundred" (the reply's last line; **reply_ok = 1 if found, 0 if not**) → wait 4 s → reading. 2 actions per batch (a batch times out at ~2.5 min).
+- Log EVERY reading gap in order to `coin/runs.csv`: `run,seq,kind,h_before,h_after,w_before,w_after,reply_ok`, kind `action` for a coin action and `gap` for the driver's step between batches. Readings must chain (each row's before = the previous row's after).
+- Replace each reply_ok = 0 action with an extra action so 15 good ones are logged. Then `node coin/driven.js <run>` checks the chain, gives the coins their 5h share of the weekly rise over the span (first action's before → last action's after), and writes coin.csv with `err_pct` (1 SD: action spread, 0.1 weekly step, 3% for the driver-ratio assumption).
+- Rename the coin chats `delete` from the sidebar (⋯ → R) after the last reading, never any other chat.
+
+## Accuracy and baseline
+First coin (r20261212c): 1021 coins/week ±7.8% (1 SD), ≈ ±15% at 95%. The biggest term is the spread between actions (three cost 0.3 vs 0.6–0.7; the replies weren't checked for "four hundred" then). The **baseline is the average of the first 4 weekly measurements**, not the first one alone; the site shows the latest vs that baseline once 4 exist. Treat a week-on-week change as real only if it's bigger than about 2 × the combined err_pct of the two weeks.

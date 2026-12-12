@@ -317,9 +317,10 @@ fetch('coin/coin.csv?t=' + Date.now()).then(r => r.ok ? r.text() : '').then(t =>
   const last = C[C.length - 1];
   $('cnum').textContent = (+last.coin_pct).toFixed(+last.coin_pct < 0.1 ? 3 : +last.coin_pct < 1 ? 2 : 1) + '%'; $('clab').innerHTML = 'of a Claude Pro week<br>per coin · Opus 5.5';
   $('cval').textContent = `${(+last.coins_per_week || 100 / +last.coin_pct).toFixed(0)} coins per week`;
-  $('cnote').textContent = `Measured ${last.date} on ${last.plan} · ${last.model}, ${last.repeats} repeats of the standard action.`;
   const cpw = r => +r.coins_per_week || 100 / +r.coin_pct;
   const chg = r => { const i = C.indexOf(r); if (!i) return '–'; const d = (cpw(r) / cpw(C[i - 1]) - 1) * 100; return (d >= 0 ? '+' : '') + d.toFixed(1) + '%'; };
+  const ci = C.slice(0, 4), base = ci.reduce((a, r) => a + (+r.coins_per_week || 100 / +r.coin_pct), 0) / ci.length;
+  $('cnote').textContent = `Measured ${last.date} on ${last.plan} · ${last.model}, ${last.repeats} repeats of the standard action${last.err_pct ? `, ±${last.err_pct}% (1 SD)` : ''}. ` + (C.length < 4 ? `Baseline: the average of the first 4 weekly measurements (${C.length} of 4 so far).` : `Baseline (first 4 weeks): ${base.toFixed(0)} coins per week; latest is ${((cpw(last) / base - 1) * 100).toFixed(1)}% vs baseline.`);
   // weekly schedule: one measurement per week, due every Monday
   const day = s => new Date(s + 'T12:00:00'), now = new Date(), mon = d => { const x = new Date(d); x.setDate(x.getDate() - (x.getDay() + 6) % 7); x.setHours(0, 0, 0, 0); return x; };
   const thisWeek = mon(now), lastWeek = mon(day(last.date)), next = new Date(thisWeek); next.setDate(next.getDate() + 7);
@@ -327,7 +328,7 @@ fetch('coin/coin.csv?t=' + Date.now()).then(r => r.ok ? r.text() : '').then(t =>
   const done = lastWeek >= thisWeek, late = Math.round((thisWeek - lastWeek) / 864e5 / 7);
   $('cdue').textContent = done ? 'up to date' : late > 1 ? `${late - 1} week${late > 2 ? 's' : ''} missed` : 'due this week';
   $('cnext').textContent = done ? `Measured once a week, every Monday. Next: ${fmt(next)}.` : `Measured once a week, every Monday. This week's measurement is due (Monday ${fmt(thisWeek).split(', ')[1]}).`;
-  $('chist').innerHTML = `<table><thead><tr><th>Date</th><th>Plan</th><th>Model</th><th class="n">Repeats</th><th class="n">Per coin</th><th class="n">Coins per week</th><th class="n">Change</th></tr></thead><tbody>${C.slice().reverse().map(r => `<tr><td>${esc(r.date)}</td><td>${esc(r.plan)}</td><td>${esc(r.model)}</td><td class="n">${esc(r.repeats)}</td><td class="n">${(+r.coin_pct).toFixed(+r.coin_pct < 0.1 ? 3 : +r.coin_pct < 1 ? 2 : 1)}%</td><td class="n">${(+r.coins_per_week || 100 / +r.coin_pct).toFixed(0)}</td><td class="n">${chg(r)}</td></tr>`).join('')}</tbody></table>`;
+  $('chist').innerHTML = `<table><thead><tr><th>Date</th><th>Plan</th><th>Model</th><th class="n">Repeats</th><th class="n">Per coin</th><th class="n">Coins per week</th><th class="n">± (1 SD)</th><th class="n">Change</th></tr></thead><tbody>${C.slice().reverse().map(r => `<tr><td>${esc(r.date)}</td><td>${esc(r.plan)}</td><td>${esc(r.model)}</td><td class="n">${esc(r.repeats)}</td><td class="n">${(+r.coin_pct).toFixed(+r.coin_pct < 0.1 ? 3 : +r.coin_pct < 1 ? 2 : 1)}%</td><td class="n">${(+r.coins_per_week || 100 / +r.coin_pct).toFixed(0)}</td><td class="n">${r.err_pct ? esc(r.err_pct) + '%' : '–'}</td><td class="n">${chg(r)}</td></tr>`).join('')}</tbody></table>`;
 });
 addEventListener('resize', () => { clearTimeout(window.__r); window.__r = setTimeout(render, 200); });
 Promise.all(['browser-calibration/logger.csv', 'browser-calibration/logger-weekly.csv'].map(f => fetch(f + '?t=' + Date.now()).then(r => r.ok ? r.text() : '').catch(() => ''))).then(([a, b]) => {
