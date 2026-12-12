@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Duet usage logger
 // @namespace    duet
-// @version      0.6.3
+// @version      0.7.0
 // @updateURL    https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @downloadURL  https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @description  Logs the cost of every claude.ai prompt (5h and weekly usage before/after, chat size, pause, steps, reply size) and every weekly tick. No Claude steps, no usage.
@@ -288,7 +288,7 @@
     return t.filter(Boolean);
   }
   const main = () => {
-  const V = '0.6.3';
+  const V = '0.7.0';
   const START_CTX_K = 38;          // fixed start of a chat (system prompt + tools), see the plan
   const IDLE_POLL_MS = 60_000;     // idle reading, to spot usage from other devices
   // v0.6.3: claude.ai's usage figure lags, so a turn's last +0.1–0.2 often lands after its 12 s after-reading. v0.6.2
@@ -298,16 +298,27 @@
   const LATE_MS = 3 * 60_000;
   const OTHER_MS = 5 * 60_000;
   const AFTER_WAITS = [3_000, 12_000];
+  // v0.7.0 ETA columns (silent: CSV and weekly CSV only). eta_s/lo/hi = ETA at send; eta_secs = send → last streaming
+  // (NOT the logger's secs, which runs on to the end of the 3 s quiet wait); eta_first_s = send → first streaming;
+  // eta_live* = ETA redone when the first tool call showed (eta_live_s = seconds into the reply); eta_stated_s = an ETA
+  // Claude wrote in its reply; eta_ok = 1 only for clean timings; eta_flags = why not (cut, hidden, nostream, cap).
+  const ETA_COLS = ['eta_mv', 'eta_kind', 'eta_s', 'eta_lo', 'eta_hi', 'eta_n', 'eta_first_s', 'eta_secs', 'eta_steps',
+    'eta_live_s', 'eta_live', 'eta_live_lo', 'eta_live_hi', 'eta_stated_s', 'eta_in_range', 'eta_err_s', 'eta_ok', 'eta_flags'];
+  const ETA_WCOLS = ['eta_turns', 'eta_ok_n', 'eta_secs', 'eta_in_n'];
   const COLS = ['id', 'v', 'date', 'time', 'chat', 'turn', 'model', 'ctx_k', 'pause_min', 'cold', 'before', 'after',
     'cost', 'late_delta', 'secs', 'steps_est', 'reply_chars', 'artifact', 'attachments', 'prompt_chars',
     'prompt_words', 'verbs', 'has_url', 'question', 'other_usage', 'reset', 'tags', 'w_before', 'w_after', 'w_cost',
     'est_pct', 'est_lo', 'est_hi', 'est_kind',  // v0.2.0: the estimate shown at send
     'tok_read_k', 'tok_new_k', 'tok_out_k', 'wtok_k',  // v0.4.0: the turn's tokens (see turnTokens)
-    'live_kind', 'live_steps', 'live_pct', 'live_lo', 'live_hi', 'live_s'];  // v0.5.0: the live estimate that was shown
+    'live_kind', 'live_steps', 'live_pct', 'live_lo', 'live_hi', 'live_s',  // v0.5.0: the live estimate that was shown
+    // v0.7.0: ETA (reply TIME), export only, never shown in the box. All eta_* columns come last and are kept apart
+    // from the usage/coin columns above: own model (eta/eta-model.js), own flags (eta_flags, not tags), own trust (eta_ok).
+    ...ETA_COLS];
   // v0.1.3: weekly usage is its own track. It moves in steps that take many turns, so a turn's
   // w_cost is usually 0; the weekly log gets one row per weekly tick with the 5h usage and turns behind it.
   const WCOLS = ['id', 'v', 'date', 'time', 'w_from', 'w_to', 'w_delta', 'five_used', 'turns', 'chats', 'mins',
-    'five_per_w', 'other_usage', 'reset'];
+    'five_per_w', 'other_usage', 'reset',
+    ...ETA_WCOLS];  // v0.7.0: reply time behind this weekly tick (ETA, export only)
   const VERBS = {
     build: /\b(build|make|create|draw|design|generate|write)\b/i, film: /\b(animation|animate|film|video|motion)\b/i,
     artifact: /\b(artifact|page|site|dashboard|deck|slides|doc)\b/i, web: /\b(search|look up|latest|news|price|find out)\b/i,
@@ -378,17 +389,24 @@
         w_from: wk.w, w_to: r.week, w_delta: wreset ? '' : delta, five_used: +wk.five.toFixed(2), turns: wk.turns,
         chats: wk.chats.length, mins: Math.round((r.t - wk.since) / 60000),
         five_per_w: !wreset && delta > 0 ? +(wk.five / delta).toFixed(2) : '', other_usage: wk.other ? 1 : 0, reset: wreset,
+        eta_turns: wk.eta_turns || 0, eta_ok_n: wk.eta_ok_n || 0, eta_secs: +(wk.eta_secs || 0).toFixed(1), eta_in_n: wk.eta_in_n || 0,
       };
       const all = wrows();
       if (!all.some(x => x.w_from === row.w_from && x.w_to === row.w_to)) { all.push(row); set('wrows', all); }  // two tabs, one tick
       lastTick = row;
-      Object.assign(wk, { w: r.week, wresets: r.wresets, five: 0, turns: 0, chats: [], since: r.t, other: 0 });
+      Object.assign(wk, { w: r.week, wresets: r.wresets, five: 0, turns: 0, chats: [], since: r.t, other: 0, eta_turns: 0, eta_ok_n: 0, eta_secs: 0, eta_in_n: 0 });
     }
     set('wk', wk);
   }
   function weeklyTurn(chat) {  // count a sent turn toward the running weekly tally
     const wk = get('wk', null); if (!wk) return;
     wk.turns++; if (!wk.chats.includes(chat)) wk.chats.push(chat); set('wk', wk);
+  }
+  function weeklyEta(row) {  // v0.7.0: reply time behind the running weekly tally (ETA, export only)
+    const wk = get('wk', null); if (!wk) return;
+    wk.eta_turns = (wk.eta_turns || 0) + 1;
+    if (+row.eta_ok === 1) { wk.eta_ok_n = (wk.eta_ok_n || 0) + 1; wk.eta_secs = (wk.eta_secs || 0) + +row.eta_secs; wk.eta_in_n = (wk.eta_in_n || 0) + (+row.eta_in_range === 1 ? 1 : 0); }
+    set('wk', wk);
   }
   function weeklyOther() { const wk = get('wk', null); if (wk) { wk.other = 1; set('wk', wk); } }
 
@@ -561,7 +579,8 @@
       const text = blocks.filter(b => b && b.type === 'text').reduce((n, b) => n + (b.text || '').length, 0) || (last.text || '').length;
       const priorChars = path.slice(0, -2).reduce((n, m) => n + size(m), 0);  // everything before this prompt
       const prompt = path.length >= 2 ? size(path[path.length - 2]) : 0;
-      return { ctx: Math.round(START_CTX_K + priorChars / 4000), steps, chars: text, tok: turnTokens(priorChars, prompt, last) };
+      const stated = EtaModel.statedEta(blocks.filter(b => b && b.type === 'text').map(b => b.text || '').join('\n') || last.text || '');  // v0.7.0: seconds only, no text kept
+      return { ctx: Math.round(START_CTX_K + priorChars / 4000), steps, chars: text, tok: turnTokens(priorChars, prompt, last), stated };
     } catch { return null; }
   }
 
@@ -676,6 +695,118 @@
     return module.exports;
   })();
   // MODEL-END
+
+  // ---------- v0.7.0 ETA model: eta/eta-model.js (reply time), silent ----------
+  // ETA-MODEL-START (copied from eta/eta-model.js by node logger/sync.js; edit that file, not this block)
+  const EtaModel = (function () {
+    const module = { exports: {} };
+    // Duet ETA model: predicts how long a claude.ai reply takes (seconds), before the prompt is sent.
+    // One source for the userscript (copied in by tools/sync.js), tools/fit.js (node) and index.html (browser).
+    // Method: each prompt gets a KIND from fixed keywords. The ETA for a kind starts from a prior (measured on
+    // Duet's logged turns) and moves toward this user's own past turns of that kind as they pile up
+    // (shrinkage on the log scale: weight n/(n+K)). The range is the 20th–80th percentile, blended the same way.
+    (function (root, factory) {
+      module.exports = factory();
+    })(typeof self !== 'undefined' ? self : this, function () {
+      const MODEL_V = '2';  // v2 (2026-12-12): priors refit on the usage logger's 125 clean turns; steps priors for the live ETA
+      const K = 4;  // own turns needed before they outweigh the prior
+      // Priors, seconds: [median, 20th pct, 80th pct]. v2: kinds with 10+ clean turns in the usage logger's data
+      // (browser-calibration/logger.csv, 2026-12-12, reply time = secs − the 3 s quiet wait, cut/part rows left out) are
+      // refit from it; the rest keep the v1 guesses (n in brackets). One person, Opus 5.5, mostly Duet-building chats.
+      const PRIORS = {
+        film:  [540, 300, 900],   // whole animation / video build (v1; n=1)
+        build: [150, 60, 450],    // make/build an artifact, page, doc, deck (v1; n=5: 24/47/177)
+        web:   [45, 20, 120],     // search / look up / latest (v1; n=4: 11/13/17, too few)
+        repo:  [33, 24, 63],      // clone, read handoff, commit, push (refit, n=15; v1 35/15/100)
+        code:  [20, 8, 60],       // (v1; n=1)
+        files: [48, 17, 79],      // files attached, little or no text (refit, n=13; v1 30/10/90)
+        long:  [25, 8, 70],       // long prompt (60+ words), none of the above (v1; n=1)
+        short: [12, 5, 53],       // everything else (refit, n=85; v1 7/3/20)
+      };
+      // Live ETA (lesson from usage: tool steps decide cost AND time, and they aren't known before send). Once the reply
+      // shows its first tool call, the ETA is redone from the step band. Fit on the same 125 turns by steps_est.
+      const STEP_PRIORS = { 1: [7, 5, 14], 2: [15, 8, 27], 3: [28, 10, 42], 4: [41, 22, 77], 8: [86, 34, 258] };
+      const band = n => (n >= 8 ? 8 : n >= 4 ? 4 : n >= 3 ? 3 : n >= 2 ? 2 : 1);
+      const KINDS = Object.keys(PRIORS);
+      // Plain names for people (page and box)
+      const NAMES = { film: 'Animation or video', build: 'Making something', web: 'Web search', repo: 'Working in a code project',
+        code: 'Code', files: 'Files with little text', long: 'Long prompt', short: 'Short question' };
+      const VERBS = {
+        build: /\b(build|make|create|draw|design|generate|write)\b/i, film: /\b(animation|animate|film|video|motion)\b/i,
+        artifact: /\b(artifact|page|site|dashboard|deck|slides|doc)\b/i, web: /\b(search|look up|latest|news|price|find out)\b/i,
+        code: /\b(code|script|function|bug|fix|debug|refactor)\b/i, repo: /\b(repo|handoff|commit|push|branch|github)\b/i,
+        resume: /\b(resume|continue|where we left|pick up)\b/i, explain: /\b(explain|why|how does|what is)\b/i,
+        edit: /\b(edit|change|update|rename|tweak)\b/i, recall: /\b(show|pull up|recall|find)\b.*\b(my|the)\b/i,
+      };
+      function features(text, attachments) {
+        text = text || '';
+        return {
+          prompt_chars: text.length, prompt_words: text.split(/\s+/).filter(Boolean).length,
+          verbs: Object.keys(VERBS).filter(k => VERBS[k].test(text)).join(' '),
+          has_url: /https?:\/\//.test(text) ? 1 : 0, question: /\?\s*$/.test(text.trim()) ? 1 : 0,
+          attachments: +attachments || 0,
+        };
+      }
+      function kind(f) {
+        const v = (f.verbs || '').split(' ');
+        const has = k => v.includes(k);
+        if (has('film') && (has('build') || has('artifact'))) return 'film';
+        if (has('build') && (has('artifact') || +f.prompt_words >= 8)) return 'build';
+        if (has('web')) return 'web';
+        if (has('repo') || has('resume')) return 'repo';
+        if (has('code')) return 'code';
+        if (+f.attachments > 0 && +f.prompt_words < 8) return 'files';
+        if (+f.prompt_words >= 60) return 'long';
+        return 'short';
+      }
+      const pct = (s, p) => { if (!s.length) return null; const i = (s.length - 1) * p, a = Math.floor(i), b = Math.ceil(i); return s[a] + (s[b] - s[a]) * (i - a); };
+      // usable = a clean timing: reply seen streaming, not cut by another send, tab not hidden (hidden tabs throttle the
+      // timer), and, for logger rows, eta_ok=1 (lesson from usage: only trusted rows feed the model and the score).
+      const usable = r => r && +r.secs > 0 && !/\b(cut|hidden|nostream)=1\b/.test(r.tags || '') && (r.ok == null || String(r.ok) === '1');
+      const blend = (P, own) => {
+        const n = own.length, w = n / (n + K), L = P.map(Math.log);
+        const mix = (prior, p) => n ? Math.exp((1 - w) * prior + w * pct(own, p)) : Math.exp(prior);
+        let eta = mix(L[0], 0.5), lo = mix(L[1], 0.2), hi = mix(L[2], 0.8);
+        lo = Math.min(lo, eta * 0.8); hi = Math.max(hi, eta * 1.25);  // never a zero-width range
+        return { eta: Math.round(eta), lo: Math.round(lo), hi: Math.round(hi), n };
+      };
+      // rows: past rows (objects with kind, secs, tags, optional ok). Returns {eta, lo, hi, kind, n}.
+      function predict(f, rows) {
+        const k = f.kind || kind(f);
+        const own = (rows || []).filter(r => usable(r) && (r.kind || kind(r)) === k).map(r => Math.log(+r.secs)).sort((a, b) => a - b);
+        return { ...blend(PRIORS[k], own), kind: k };
+      }
+      // Live ETA once n tool steps are known (n = tool calls + 1). rows: past rows with steps. Never below the time already gone.
+      function live(n, rows, elapsed) {
+        const b = band(+n || 1);
+        const own = (rows || []).filter(r => usable(r) && band(+r.steps || 1) === b).map(r => Math.log(+r.secs)).sort((a, b) => a - b);
+        const p = blend(STEP_PRIORS[b], own), e = +elapsed || 0;
+        return { eta: Math.max(p.eta, Math.round(e)), lo: Math.max(p.lo, Math.round(e)), hi: Math.max(p.hi, Math.round(e) + 1), band: b, n: p.n };
+      }
+      // Claude often states an ETA in its reply ("ETA ~3 min", "ETA: 2–4 minutes"). Returns seconds (midpoint) or ''.
+      function statedEta(text) {
+        const m = /\bETA\b[^0-9\n]{0,24}(\d+(?:\.\d+)?)(?:\s*(?:-|–|to)\s*(\d+(?:\.\d+)?))?\s*(s|secs?|seconds?|m|mins?|minutes?)\b/i.exec(text || '');
+        if (!m) return '';
+        const a = +m[1], b = m[2] ? +m[2] : a, unit = /^m/i.test(m[3]) ? 60 : 1;
+        return Math.round((a + b) / 2 * unit);
+      }
+      // Score rows as logged live (eta_lo/eta_hi were fixed at send time). Rows: {secs, eta_s, eta_lo, eta_hi, tags, ok}.
+      function score(rows) {
+        const u = (rows || []).filter(r => usable(r) && r.eta_s !== '' && r.eta_s != null);
+        const inr = u.filter(r => +r.secs >= +r.eta_lo && +r.secs <= +r.eta_hi).length;
+        const errs = u.map(r => Math.abs(+r.secs - +r.eta_s)).sort((a, b) => a - b);
+        const ratio = u.map(r => Math.abs(Math.log(+r.secs / Math.max(1, +r.eta_s)))).sort((a, b) => a - b);
+        return { n: u.length, in_range: u.length ? inr / u.length : null, median_err_s: pct(errs, 0.5),
+          median_factor: ratio.length ? Math.exp(pct(ratio, 0.5)) : null };
+      }
+      return { MODEL_V, PRIORS, STEP_PRIORS, KINDS, NAMES, VERBS, features, kind, predict, live, band, statedEta, score, usable };
+    });
+    return module.exports;
+  })();
+  // ETA-MODEL-END
+  // Own history for the ETA = this browser's v0.7.0+ rows with a clean timing (older rows' secs include the quiet wait).
+  const etaRows = () => rows().filter(r => r.eta_secs !== '' && r.eta_secs != null)
+    .map(r => ({ kind: r.eta_kind, secs: r.eta_secs, steps: r.eta_steps, ok: r.eta_ok, tags: r.eta_flags || '' }));
   function estimate(verbs, first, ctxK) {
     const e = UsageModel.predict({ verbs, first, ctxK }, rows());
     return { kind: e.kind, pct: e.pct, lo: e.lo, hi: e.hi, n: e.n };
@@ -727,6 +858,8 @@
     const ctx = Math.round(START_CTX_K + chatChars() / 4000);
     const prev = state.lastSend[chat];
     const est = estimate(feats.verbs, chatId() === 'new' || !(state.turns[chat] > 0), ctx); curEst = est; paint(null, true);
+    const etaP = EtaModel.predict(EtaModel.features(text, attach), etaRows());  // v0.7.0: silent, logged only
+    let etaFirst = 0, etaLast = 0, etaHid = document.hidden ? 1 : 0, etaLive = null, etaCap = 0;
     const pause = prev ? (t0 - prev) / 60000 : '';
     const before = await beforeP;
     const idleMoved = (state.idle || []).some(x => t0 - x < OTHER_MS);  // usage moved while nothing was sent (v0.6.3: 15 → 5 min)
@@ -751,6 +884,7 @@
         if (!ls && k === 1 && !(stream.t0 >= t0 - 1000) && !rpc.n) return;  // nothing to go on yet
         const tr = tokRate(), L = UsageModel.live(k, rows(), tr && ls ? ls.wtok_k * tr.r : null);
         L.s = Math.round((Date.now() - t0) / 1000); curLive = L;
+        if (k > 1 && !etaLive) { const el = (Date.now() - t0) / 1000; etaLive = { ...EtaModel.live(k, etaRows(), el), s: Math.round(el) }; }  // v0.7.0
         if (!kept || kept.kind === 'light') {  // first tool-turn estimate wins; light ones keep updating
           kept = L;
           liveSrc = k === 1 ? '' : k === kS ? (rpcTools() + 1 >= k && rpcTools() ? 'rpc' : 'stream') : k === kD ? (statusAt ? 'status' : 'page') : 'data';
@@ -762,9 +896,10 @@
       const iv = setInterval(() => {
         liveTick();
         const s = streaming();
-        if (s) { seen = true; quietSince = 0; }
+        if (s) { seen = true; quietSince = 0; const nw = Date.now(); etaFirst ||= nw; etaLast = nw; }
+        if (document.hidden) etaHid = 1;  // v0.7.0: hidden tabs throttle timers, so the timing isn't clean
         else if (seen || Date.now() - started > 20_000) { quietSince ||= Date.now(); if (Date.now() - quietSince > 3_000) { clearInterval(iv); res(); } }
-        if (Date.now() - started > 30 * 60_000) { clearInterval(iv); res(); }  // 30-min cap
+        if (Date.now() - started > 30 * 60_000) { etaCap = 1; clearInterval(iv); res(); }  // 30-min cap
       }, 500);
       cut = () => { wasCut = true; clearInterval(iv); res(); };
     });
@@ -790,6 +925,22 @@
     const jump = (a, b) => { const x = Date.parse(a), y = Date.parse(b); return isFinite(x) && isFinite(y) && Math.abs(y - x) > 30 * 60000; };
     const reset = before && after && (after.pct < before.pct - 0.05 || jump(before.resets, after.resets)) ? 1 : 0;
     const d = new Date(t0);
+    // v0.7.0 ETA (silent). Lessons from usage: measure the real end (last streaming, not the quiet wait), flag every
+    // timing that isn't clean instead of deleting it, keep its own model version per row, no text, own trust flag.
+    function etaFields() {
+      const r1 = x => Math.round(x * 10) / 10;
+      const secs = etaFirst ? r1(Math.max(0.1, ((wasCut ? Date.now() : etaLast) - t0) / 1000)) : '';
+      const flags = [wasCut ? 'cut=1' : '', etaHid ? 'hidden=1' : '', etaFirst ? '' : 'nostream=1', etaCap ? 'cap=1' : ''].filter(Boolean);
+      const ok = secs !== '' && !flags.length ? 1 : 0;
+      const stated = cs && cs.stated !== '' ? cs.stated : (() => { const el = replies()[n0]; return el ? EtaModel.statedEta(el.innerText || '') : ''; })();
+      return {
+        eta_mv: EtaModel.MODEL_V, eta_kind: etaP.kind, eta_s: etaP.eta, eta_lo: etaP.lo, eta_hi: etaP.hi, eta_n: etaP.n,
+        eta_first_s: etaFirst ? r1((etaFirst - t0) / 1000) : '', eta_secs: secs, eta_steps: cs ? cs.steps : rs.steps,
+        eta_live_s: etaLive ? etaLive.s : '', eta_live: etaLive ? etaLive.eta : '', eta_live_lo: etaLive ? etaLive.lo : '', eta_live_hi: etaLive ? etaLive.hi : '',
+        eta_stated_s: stated, eta_in_range: ok ? (secs >= etaP.lo && secs <= etaP.hi ? 1 : 0) : '', eta_err_s: ok ? r1(secs - etaP.eta) : '',
+        eta_ok: ok, eta_flags: flags.join(';'),
+      };
+    }
     const row = {
       id: `${d.toISOString().slice(0, 19).replace(/[-:T]/g, '')}-${chatNow}`, v: V,
       date: d.toISOString().slice(0, 10), time: d.toTimeString().slice(0, 5),
@@ -808,8 +959,10 @@
       live_kind: kept ? kept.kind : '', live_steps: kept ? kept.steps : '', live_pct: kept ? kept.pct : '',
       live_lo: kept ? kept.lo : '', live_hi: kept ? kept.hi : '', live_s: kept ? kept.s : '',
       tok_read_k: cs ? cs.tok.read_k : '', tok_new_k: cs ? cs.tok.new_k : '', tok_out_k: cs ? cs.tok.out_k : '', wtok_k: cs ? cs.tok.wtok_k : '',
+      ...etaFields(),
     };
     const all = rows(); all.push(row); set('rows', all);
+    weeklyEta(row);
     const tx = texts(); tx[row.id] = text; set('texts', tx);
     set('lastTurn', { id: row.id, t: Date.now() });  // v0.6.3: a late rise in the next LATE_MS belongs to this row
     lastAfter = after; cut = null; busy = false; curEst = null; curLive = null; paint(row);

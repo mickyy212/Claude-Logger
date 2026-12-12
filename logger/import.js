@@ -13,14 +13,20 @@ const COLS = ['id', 'v', 'date', 'time', 'chat', 'turn', 'model', 'ctx_k', 'paus
   'cost', 'late_delta', 'secs', 'steps_est', 'reply_chars', 'artifact', 'attachments', 'prompt_chars',
   'prompt_words', 'verbs', 'has_url', 'question', 'other_usage', 'reset', 'tags', 'w_before', 'w_after', 'w_cost',
   'est_pct', 'est_lo', 'est_hi', 'est_kind', 'tok_read_k', 'tok_new_k', 'tok_out_k', 'wtok_k',
-  'live_kind', 'live_steps', 'live_pct', 'live_lo', 'live_hi', 'live_s'];
+  'live_kind', 'live_steps', 'live_pct', 'live_lo', 'live_hi', 'live_s',
+  // v0.7.0: ETA (reply time), export only; kept apart from the usage columns above (eta/README.md)
+  'eta_mv', 'eta_kind', 'eta_s', 'eta_lo', 'eta_hi', 'eta_n', 'eta_first_s', 'eta_secs', 'eta_steps',
+  'eta_live_s', 'eta_live', 'eta_live_lo', 'eta_live_hi', 'eta_stated_s', 'eta_in_range', 'eta_err_s', 'eta_ok', 'eta_flags'];
+const LIVE = COLS.slice(0, 44);  // v0.5.0–0.6.3 turn files (no eta columns)
 const OLD = COLS.slice(0, 27);  // v0.1.0–0.1.2 turn files
 const MID = COLS.slice(0, 30);  // v0.1.3–0.1.11 turn files (no estimate columns)
 const EST = COLS.slice(0, 34);  // v0.2.0–0.3.2 turn files (no token columns)
 const TOK = COLS.slice(0, 38);  // v0.4.0 turn files (no live columns)
 const KINDS = new Set(['motion', 'build', 'artifact', 'web', 'code', 'repo_open', 'read', 'recall', 'short', 'followup']);
 const WCOLS = ['id', 'v', 'date', 'time', 'w_from', 'w_to', 'w_delta', 'five_used', 'turns', 'chats', 'mins',
-  'five_per_w', 'other_usage', 'reset'];
+  'five_per_w', 'other_usage', 'reset', 'eta_turns', 'eta_ok_n', 'eta_secs', 'eta_in_n'];
+const WOLD = WCOLS.slice(0, 14);  // weekly files before v0.7.0
+const ETA_KINDS = new Set(['film', 'build', 'web', 'repo', 'code', 'files', 'long', 'short']);
 const VERBS = new Set(['build', 'film', 'artifact', 'web', 'code', 'repo', 'resume', 'explain', 'edit', 'recall']);
 const num = /^-?\d+(\.\d+)?$/;
 const rule = {
@@ -30,6 +36,8 @@ const rule = {
   tags: v => v === '' || v.split(';').every(p => /^[\w-]+=[\w.-]+$/.test(p)),
   est_kind: v => v === '' || KINDS.has(v),
   live_kind: v => v === '' || v === 'light' || v === 'tool',
+  eta_kind: v => v === '' || ETA_KINDS.has(v),
+  eta_flags: v => v === '' || v.split(';').every(p => /^(cut|hidden|nostream|cap)=1$/.test(p)),
 };
 const ok = (c, v) => {
   const r = rule[c];
@@ -40,18 +48,19 @@ const ok = (c, v) => {
 function parse(file) {
   const lines = fs.readFileSync(file, 'utf8').trim().split(/\r?\n/);
   const head = lines.shift().split(',').join(',');
-  const kind = head === WCOLS.join(',') ? 'weekly' : head === COLS.join(',') ? 'turns' : head === MID.join(',') ? 'mid' : head === EST.join(',') ? 'est' : head === TOK.join(',') ? 'tok' : head === OLD.join(',') ? 'old' : null;
+  const kind = head === WCOLS.join(',') ? 'weekly' : head === WOLD.join(',') ? 'wold' : head === LIVE.join(',') ? 'live' : head === COLS.join(',') ? 'turns' : head === MID.join(',') ? 'mid' : head === EST.join(',') ? 'est' : head === TOK.join(',') ? 'tok' : head === OLD.join(',') ? 'old' : null;
   if (!kind) throw new Error(`${file}: header differs from the logger's columns`);
-  const cols = kind === 'weekly' ? WCOLS : kind === 'old' ? OLD : kind === 'mid' ? MID : kind === 'est' ? EST : kind === 'tok' ? TOK : COLS;
+  const cols = kind === 'weekly' ? WCOLS : kind === 'wold' ? WOLD : kind === 'live' ? LIVE : kind === 'old' ? OLD : kind === 'mid' ? MID : kind === 'est' ? EST : kind === 'tok' ? TOK : COLS;
   const bad = [];
   const out = lines.filter(Boolean).map((l, i) => {
     const cells = l.split(',');
     if (cells.length !== cols.length) bad.push(`row ${i + 2}: ${cells.length} cells`);
     cols.forEach((c, j) => { if (!ok(c, cells[j] ?? '')) bad.push(`row ${i + 2} ${c}: not allowed`); });
-    while (['old', 'mid', 'est', 'tok'].includes(kind) && cells.length < COLS.length) cells.push('');  // older files lack later columns
+    while (['old', 'mid', 'est', 'tok', 'live'].includes(kind) && cells.length < COLS.length) cells.push('');  // older files lack later columns
+    while (kind === 'wold' && cells.length < WCOLS.length) cells.push('');
     return cells;
   });
-  out.kind = kind === 'weekly' ? 'weekly' : 'turns';
+  out.kind = kind === 'weekly' || kind === 'wold' ? 'weekly' : 'turns';
   if (bad.length) throw new Error(`${file}: refused (no free text allowed in the public repo)\n  ` + bad.slice(0, 10).join('\n  '));
   return out;
 }

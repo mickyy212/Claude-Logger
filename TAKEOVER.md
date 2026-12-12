@@ -52,7 +52,7 @@ different account (or plan) while the logger runs:
   every Monday; redo the same week if it fails. If Joey wants the task on your account, create it from coin/TEST.md.
 
 ## 6. Where things stand (2026-12-12 14:40)
-- **Logger v0.6.3** (v0.6.3: a late usage rise within 3 min of a turn is that turn's cost, not other usage; box shows coins; v0.5.8: live estimate WORKS: reads claudeai_rpc replies, base64-decodes them, spots tool ids ~3 s in; was v0.5.1 at handover) in Joey's Tampermonkey (auto-updates). Each row: 5h cost before/after, weekly, chat size, steps,
+- **Logger v0.7.0** (v0.7.0: silent ETA = reply time, `eta_*` export columns only, eta/README.md; Duet-ETA merged into eta/; v0.6.3: a late usage rise within 3 min of a turn is that turn's cost, not other usage; box shows coins; v0.5.8: live estimate WORKS: reads claudeai_rpc replies, base64-decodes them, spots tool ids ~3 s in; was v0.5.1 at handover) in Joey's Tampermonkey (auto-updates). Each row: 5h cost before/after, weekly, chat size, steps,
   tokens (`tok_*`, `wtok_k`, v0.4.0+), the estimate at send (`est_*`) and the **live estimate** shown while the reply
   ran (`live_*`, v0.5.0+). v0.4/0.5 were tested on a mock claude.ai page only; **no real rows have tokens or live
   estimates yet.** First job: get an export and check them (section 8).
@@ -99,7 +99,7 @@ different account (or plan) while the logger runs:
    commit data + scores, commit batches.json separately, push both branches, changelog line in handoff.md.
 
 ## 9. Recommended next steps, in order
-1. **Get real data**: ask Joey to use Claude normally for a day or two with the logger (check the box says v0.6.3;
+1. **Get real data**: ask Joey to use Claude normally for a day or two with the logger (check the box says v0.7.0;
    tag the account if it changed, section 4), then export. Run section 8.
 2. **DONE 2026-12-12 14:50: scorecard on the site** (Accuracy tab): baselines next to the model, interval score, and the live
    estimate once it has 20 trusted rows. Keep only trusted rows. Bump `?v=` if the model file changes.

@@ -1,0 +1,1 @@
+id,v,mv,date,time,chat,turn,model,ctx_k,pause_min,cold,kind,verbs,prompt_chars,prompt_words,has_url,question,attachments,eta_s,eta_lo,eta_hi,eta_n,first_s,secs,steps,reply_chars,artifact,stated_eta_s,in_range,err_s,tags

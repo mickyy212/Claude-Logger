@@ -1,5 +1,5 @@
 # Duet usage meter — handoff (one page)
-Updated 2026-12-12 16:20 ET (account B). **New account taking over? Read TAKEOVER.md first.** Keep this file to about one page: every session reads it first. Full history, old
+Updated 2026-12-12 16:35 ET (account B). **New account taking over? Read TAKEOVER.md first.** Keep this file to about one page: every session reads it first. Full history, old
 rules and every past measurement are in `handoff-archive.md`; open it only for a specific detail.
 
 ## STANDING RULES
@@ -24,10 +24,14 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
   STAR-SOVEREIGN-REF.md. Their Star Sovereign work always needs Joey's permission.
 - **Claude Coin is the main feature** (Joey, 2026-12-12 15:53). `Claude Coin enable` → every reply starts `~N coins (x%)`;
   big tasks (5%+ of 5h ≈ 8.4 coins; Joey 15:56) get the full estimate + typed `Continue? yes / no` (no menu tool). Exports every 2–3 days. `Claude Coin disable` stops it. See coin/COIN-MODE.md.
-- **Per export**: `node logger/import.js <csv>` → `node logger/score.js` → `node logger/tokens.js` → commit →
+- **Per export**: `node logger/import.js <csv>` → `node logger/score.js` → `node logger/tokens.js` → `node eta/score.js` → commit →
   `node browser-calibration/batches.js` → commit batches.json → push both branches.
 
 ## CURRENT STATE
+- **ETA merged in (v0.7.0, 16:35, Joey 16:09):** the logger times every reply silently: 18 `eta_*` columns at the end of
+  the turn CSV, 4 in the weekly CSV, nothing in the box. Duet-ETA's model moved to eta/ (v2 priors from 125 logged
+  turns + step priors for a live ETA); old tracker in eta/legacy/. Site: one site, ETA on its own tab `#eta` (Joey
+  16:11), fed by eta/score.js → eta-scorecard.json. Usage/coin numbers never mix with ETA. See eta/README.md.
 - **Direction (from Maude's review, maude/review.md):** cost is decided by the number of tool steps, which isn't
   known before send. Done: (1) token cost, (2) honest scoring, (8) less overhead, and a **live estimate**
   (Claude's own idea, not in the review) that updates once the reply shows its first tool call.
@@ -131,6 +135,8 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
 ## NEXT
 00. **DONE 16:20: other_usage fix = logger v0.6.3** (mock-tested). Next export: rows from v0.6.3 should carry
    other_usage=0 in normal use, some with `late_idle=`; check coin-mode rows now count as trusted.
+01. **Next export (first v0.7.0 rows):** run `node eta/score.js`; check eta_secs < secs by ~3 s, flags sensible,
+   eta_live filled on tool turns, weekly eta_* filled. Mock-tested only.
 0. **Claude Coin v2 (15:58):** logger v0.6.2 shows coins in the box (large gold top line) (display only; import reminder now 50 turns / 2 days);
    coin mode asks only for big tasks. Next: one-step export script (`logger/export.js`), then `est_coin` grading of
    Claude's coin lines, and band-2 live low end ~0.1.
@@ -145,6 +151,7 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
 
 ## CHANGELOG
 Newest first. Keep the last ~10 lines here; move older ones to the top of the CHANGELOG in handoff-archive.md.
+- [Claude web session, account B] 2026-12-12 16:35 — LOGGER v0.7.0 + ETA MERGE: silent ETA (reply time) in the exports only (`eta_*` columns, own model/flags/trust), box unchanged; Duet-ETA merged into eta/ (legacy tracker in eta/legacy/); eta/score.js + site ETA tab (#eta); import.js takes old and new headers; sync.js syncs both models. Files touched: logger/duet-logger.user.js, logger/import.js, logger/sync.js, logger/README.md, eta/*, index.html, browser-calibration/eta-scorecard.json, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 16:20 — LOGGER v0.6.3 (NEXT 00, measuring fix): a usage rise within 3 min of a turn's end is added to that turn (cost, after, late_delta, tag late_idle=) instead of flagging the next 15 min other_usage=1; only later rises count as other usage, window 5 min. Mock test: v0.6.2 flagged the next turn, v0.6.3 folds the lag and still flags a real later rise. Files touched: logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 16:04 — CLOSING NOW: next chat starts with the other_usage fix (NEXT 00), then re-enables Claude Coin. No chat-only reminders (Monday coin check trig_01Bx3XiEFo7MYC6LUbYjSgWa is standalone). Files touched: handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 16:03 — EXPORT 16:00: +12 turn rows (170), +5 weekly ticks (141). v0.6.2 live in Joey's box, UI confirmed OK by Joey. Mexico test: 0.2% real (0.3 coins) vs ~0.2 coins said. All rows from this chat still other_usage=1 (untrusted). Files touched: browser-calibration/*, handoff.md, handoff-archive.md.
@@ -154,4 +161,3 @@ Newest first. Keep the last ~10 lines here; move older ones to the top of the CH
 - [Claude web session, account B] 2026-12-12 15:58 — CLAUDE COIN V2 + LOGGER v0.6.0: box shows est/live/last in coins with % (display only, COIN_PCT 0.593); import reminder 50 turns or 10+ and 2 days. Coin mode: one-line `~N coins` on every reply, typed yes/no only for big tasks (2+ coins). Files touched: logger/duet-logger.user.js, coin/COIN-MODE.md, CLAUDE.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:52 — EXPORT 15:50: +3 turn rows (158), +3 weekly ticks (136). First typed coin pair graded: 0.8 coins real vs 1.6 est (in range). New rows flagged other_usage=1. Files touched: browser-calibration/*, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:51 — COIN MODE TYPED YES/NO: estimate reply ends with `Continue? yes / no` as text; no AskUserQuestion menu (it hid the after-yes cost from the logger). COIN-MODE.md notes the first check (video 3.9 coins real vs 7.2 est). Files touched: coin/COIN-MODE.md, CLAUDE.md, handoff.md, handoff-archive.md.
-- [Claude web session, account B] 2026-12-12 15:53 — EXPORT 15:47: +1 turn row (155, other_usage=1 so untrusted), +3 weekly ticks (133). Coin-mode menu splits the turn: animation's real cost ≈ 2.3% (3.9 coins) vs 7.2 estimated. Scores unchanged. Files touched: browser-calibration/*, handoff.md, handoff-archive.md.

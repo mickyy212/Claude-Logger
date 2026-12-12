@@ -1,0 +1,38 @@
+{
+ "updated": "2026-12-12T21:16",
+ "rows_with_eta": 0,
+ "trusted": 0,
+ "chats": 0,
+ "left_out": {
+  "cut": 0,
+  "hidden": 0,
+  "nostream": 0,
+  "cap": 0
+ },
+ "models": [
+  {
+   "name": "ETA as shown at send (logged)",
+   "n": 0
+  },
+  {
+   "name": "ETA re-run, other chats only",
+   "n": 0
+  },
+  {
+   "name": "baseline: always the median (other chats)",
+   "n": 0
+  },
+  {
+   "name": "baseline: priors only",
+   "n": 0
+  },
+  {
+   "name": "live ETA at first tool call",
+   "n": 0
+  },
+  {
+   "name": "Claude's own stated ETA (range ×0.67–1.5)",
+   "n": 0
+  }
+ ]
+}

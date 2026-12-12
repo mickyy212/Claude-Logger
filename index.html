@@ -87,7 +87,7 @@ footer{margin-top:80px;padding-top:20px;border-top:1px solid var(--rule);font-si
 @media (max-width:860px){.coinwrap,.hero,.grid2,.grid3,.pred,.finds{grid-template-columns:1fr}.readouts{grid-template-columns:repeat(2,minmax(0,1fr))}.readouts div{border-bottom:1px solid var(--rule)}}
 </style></head>
 <body><main>
-<div class="bar"><span>Duet Usage · for claude.ai</span><span class="live"><i></i><span id="upd">reading data…</span></span><span><a href="#coin">Claude Coin</a> · <a href="#how">How it works</a> · <a href="#try">Try it</a> · <a href="#install">Install</a> · <a href="https://mickyy212.github.io/Duet-ETA/">Duet ETA</a></span></div>
+<div class="bar"><span>Duet Usage · for claude.ai</span><span class="live"><i></i><span id="upd">reading data…</span></span><span><a href="#coin">Claude Coin</a> · <a href="#how">How it works</a> · <a href="#try">Try it</a> · <a href="#install">Install</a> · <a href="#eta">ETA (reply time)</a></span></div>
 
 <section class="hero">
  <div>
@@ -109,7 +109,7 @@ footer{margin-top:80px;padding-top:20px;border-top:1px solid var(--rule);font-si
 <p class="small" id="trustnote" style="margin:14px 0 0;color:var(--amber)"></p>
 <p class="small dim" style="margin:12px 0 0">Costs are shown as a share of the 5-hour limit: 1% means one hundredth of it. "Inside the estimate" means the real cost fell within the range the estimate gave (to the nearest 0.1%, the step claude.ai reports in).</p>
 
-<nav class="tabs" id="tabs"><button class="ctab" data-t="coin">Claude Coin</button><button data-t="how">How it works</button><button data-t="try">Try it</button><button data-t="accuracy">Accuracy</button><button data-t="findings">Findings</button><button data-t="install">Install</button></nav>
+<nav class="tabs" id="tabs"><button class="ctab" data-t="coin">Claude Coin</button><button data-t="how">How it works</button><button data-t="try">Try it</button><button data-t="accuracy">Accuracy</button><button data-t="findings">Findings</button><button data-t="install">Install</button><button data-t="eta" style="color:#5ef0ff">ETA · reply time</button></nav>
 <div class="tab" id="t-coin"><section>
  <div class="coinwrap">
   <div class="coin"><svg viewBox="0 0 200 200" id="csvg"></svg><div class="mid"><b id="cnum">?</b><span id="clab">Claude Pro · Opus 5.5<br>value being measured</span></div></div>
@@ -171,6 +171,22 @@ footer{margin-top:80px;padding-top:20px;border-top:1px solid var(--rule);font-si
  <p class="lede">Each card is worked out from the measured prompts every time this page loads, so the numbers move as new measurements come in.</p>
  <div class="finds" id="finds"></div>
 </section></div>
+<div class="tab" id="t-eta"><section class="sec">
+ <div class="eyebrow" style="color:#5ef0ff">ETA · reply time (separate from usage and coins)</div>
+ <h2>How long will a reply <em style="color:#5ef0ff">take?</em></h2>
+ <p class="lede">Everything on this tab is about <b style="color:var(--ink)">time</b>, not usage. The logger (v0.7.0+) guesses each reply's time when you send it and records the real time. It does this silently: nothing shows in the Usage box. The numbers are only in the CSV exports, in their own <code>eta_*</code> columns. Times are seconds from send until the reply stops streaming.</p>
+ <div class="readouts" style="margin-top:22px">
+  <div><b id="e1">–</b><span>replies timed (clean)</span></div>
+  <div><b id="e2">–</b><span>landed inside the ETA range</span></div>
+  <div><b id="e3">–</b><span>typical miss (× or ÷)</span></div>
+  <div><b id="e4">–</b><span>typical reply time</span></div>
+  <div><b id="e5">–</b><span>first words after</span></div>
+  <div><b id="e6">–</b><span>left out (cut, hidden tab, no stream)</span></div>
+ </div>
+ <div class="panel" style="margin-top:16px;overflow-x:auto"><div class="ph"><h3>ETA scorecard: does it beat simple guesses?</h3><span class="small dim" id="ewhen"></span></div><div id="ecard"><p class="small dim">Loading…</p></div>
+  <p class="small dim" style="margin:10px 0 0">Clean timings only (eta_ok=1). The score is the interval score on a log scale: it charges for a wide range and for every miss. <b>Lower is better.</b> "Other chats only" re-runs the ETA so a chat never helps predict itself. Made by <code>node eta/score.js</code>.</p></div>
+ <div class="panel" style="margin-top:16px;overflow-x:auto"><div class="ph"><h3>Reply time by kind of prompt</h3><span class="small dim">starting guesses (eta/eta-model.js v2) vs your timed replies</span></div><div id="ekinds"></div></div>
+</section></div>
 <div class="tab" id="t-install"><section class="sec">
  <div class="eyebrow">Get it</div>
  <h2>Install <em>in two minutes</em></h2>
@@ -178,7 +194,7 @@ footer{margin-top:80px;padding-top:20px;border-top:1px solid var(--rule);font-si
  <div class="panel" style="margin-top:22px;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><code id="icmd" style="font-size:15px;padding:8px 12px">Repo: https://github.com/mickyy212/Duet- Recall Duet Script Logger Install</code><button id="icopy" style="font:600 14px var(--sans);padding:9px 16px;border-radius:6px;border:0;background:var(--sig);color:#04060a;cursor:pointer">Copy</button></div>
 </section></div>
 
-<footer>Duet Usage is free and runs entirely in your browser. Measured data on this page: <a href="browser-calibration/logger.csv">prompt measurements</a> and <a href="browser-calibration/logger-weekly.csv">weekly-limit readings</a> (numbers and fixed keywords only, no prompt text). Source code: <a href="https://github.com/mickyy212/Duet-">github.com/mickyy212/Duet-</a>. Sister tool: <a href="https://mickyy212.github.io/Duet-ETA/">Duet ETA</a>, which estimates how long a reply will take.</footer>
+<footer>Duet Usage is free and runs entirely in your browser. Measured data on this page: <a href="browser-calibration/logger.csv">prompt measurements</a> and <a href="browser-calibration/logger-weekly.csv">weekly-limit readings</a> (numbers and fixed keywords only, no prompt text). Source code: <a href="https://github.com/mickyy212/Duet-">github.com/mickyy212/Duet-</a>. Reply-time (ETA) measurements live on their own <a href="#eta">ETA tab</a>, apart from usage and coins.</footer>
 </main>
 <script src="logger/usage-model.js?v=20261212-1430"></script>
 <script>
@@ -297,8 +313,8 @@ function render() {
   findings(G, learn, start); kinds(); predict();
 }
 ['q', 'fu', 'ctx'].forEach(id => $(id).addEventListener('input', predict));
-// tabs: #coin #how #try #accuracy #findings #install
-const TABS = ['coin', 'how', 'try', 'accuracy', 'findings', 'install'];
+// tabs: #coin #how #try #accuracy #findings #install #eta (ETA = reply time, kept apart from usage)
+const TABS = ['coin', 'how', 'try', 'accuracy', 'findings', 'install', 'eta'];
 function showTab(t, scroll) {
   if (!TABS.includes(t)) t = 'coin';
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
@@ -358,6 +374,22 @@ fetch('browser-calibration/scorecard.json?t=' + Date.now()).then(r => r.ok ? r.j
   const rows = S.card.map(c => { const n = NAME[c.model] || [c.model, '']; return `<tr><td>${esc(n[0])}<br><span class="small dim">${esc(n[1])}</span></td><td class="n">${c.n}</td><td class="n">${c.in_range_pct}%</td><td class="n">${f2(c.avg_width)}</td><td class="n"><b>${f2(c.interval_score)}</b></td><td class="n">${c.usage_above_range_pct}%</td><td class="n">${esc(c.heavy_in_range)}</td><td>${verdict(c)}</td></tr>`; }).join('');
   $('scard').innerHTML = `<table><thead><tr><th>Estimate</th><th class="n">Prompts</th><th class="n">Inside range</th><th class="n">Range width</th><th class="n">Score</th><th class="n">Cost above range</th><th class="n">Heavy turns inside</th><th>Verdict</th></tr></thead><tbody>${rows}</tbody></table>`;
   $('scwhen').textContent = `${S.rows} trusted prompts` + (S.made ? ` · scored ${new Date(S.made).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : '');
+});
+// ETA tab (logger v0.7.0+): reply time only, from the eta_* columns and eta-scorecard.json. Never mixed into the usage numbers above.
+const ETA_PRI = { film: [540, 'Animation or video'], build: [150, 'Making something'], web: [45, 'Web search'], repo: [33, 'Working in a code project'], code: [20, 'Code'], files: [48, 'Files with little text'], long: [25, 'Long prompt'], short: [12, 'Short question'] };
+const fmtS = s => s == null || isNaN(s) ? '–' : s < 90 ? `${Math.round(s)} s` : `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, '0')} s`;
+Promise.all([fetch('browser-calibration/logger.csv?t=' + Date.now()).then(r => r.ok ? r.text() : '').catch(() => ''), fetch('browser-calibration/eta-scorecard.json?t=' + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null)]).then(([t, S]) => {
+  const all = t ? csv(t).filter(r => r.eta_mv) : [], T = all.filter(r => r.eta_ok === '1' && +r.eta_secs > 0);
+  const med = a => { const s = a.slice().sort((x, y) => x - y); return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : null; };
+  $('e1').textContent = T.length; $('e6').textContent = all.length - T.length;
+  $('e2').textContent = T.length ? Math.round(T.filter(r => r.eta_in_range === '1').length / T.length * 100) + '%' : '–';
+  $('e3').textContent = T.length ? '×' + med(T.map(r => Math.exp(Math.abs(Math.log(+r.eta_secs / Math.max(1, +r.eta_s)))))).toFixed(1) : '–';
+  $('e4').textContent = fmtS(med(T.map(r => +r.eta_secs))); $('e5').textContent = fmtS(med(T.filter(r => r.eta_first_s !== '').map(r => +r.eta_first_s)));
+  const kr = Object.entries(ETA_PRI).map(([k, [p, n]]) => { const o = T.filter(r => r.eta_kind === k).map(r => +r.eta_secs); return `<tr><td>${esc(n)}</td><td class="n">${fmtS(p)}</td><td class="n">${o.length}</td><td class="n">${o.length ? fmtS(med(o)) : '–'}</td></tr>`; }).join('');
+  $('ekinds').innerHTML = `<table><thead><tr><th>Kind</th><th class="n">Starting guess</th><th class="n">Timed replies</th><th class="n">Your typical time</th></tr></thead><tbody>${kr}</tbody></table>`;
+  if (!S || !S.models) { $('ecard').innerHTML = '<p class="small dim">No ETA scorecard yet. The first rows arrive with the next export from logger v0.7.0.</p>'; return; }
+  $('ecard').innerHTML = `<table><thead><tr><th>ETA</th><th class="n">Replies</th><th class="n">Inside range</th><th class="n">Longer than range</th><th class="n">Typical miss</th><th class="n">Score</th></tr></thead><tbody>${S.models.map(m => `<tr><td>${esc(m.name)}</td><td class="n">${m.n}</td><td class="n">${m.n ? Math.round(m.in_range * 100) + '%' : '–'}</td><td class="n">${m.n ? Math.round(m.over * 100) + '%' : '–'}</td><td class="n">${m.n ? '×' + m.median_factor : '–'}</td><td class="n">${m.n ? m.interval_score : '–'}</td></tr>`).join('')}</tbody></table>${S.trusted < 20 ? '<p class="small dim">Fewer than 20 clean timings: too early to compare.</p>' : ''}`;
+  $('ewhen').textContent = `${S.trusted} clean of ${S.rows_with_eta} timed · scored ${S.updated.replace('T', ' ')} UTC`;
 });
 addEventListener('resize', () => { clearTimeout(window.__r); window.__r = setTimeout(render, 200); });
 Promise.all(['browser-calibration/logger.csv', 'browser-calibration/logger-weekly.csv'].map(f => fetch(f + '?t=' + Date.now()).then(r => r.ok ? r.text() : '').catch(() => ''))).then(([a, b]) => {

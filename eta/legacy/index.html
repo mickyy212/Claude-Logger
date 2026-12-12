@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Duet ETA: how long will Claude take?</title>
+<meta name="description" content="A free browser add-on for claude.ai that estimates how long a reply will take as you send the prompt, runs a clock, then shows the real time. It learns from your own prompts.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#04060a;--panel:#0a0f17;--panel2:#0f161f;--ink:#edf1f6;--dim:#8a95a8;--faint:#4a5568;--rule:#1b2532;
+ --sig:#ffc35e;--glow:rgba(255,195,94,.35);--hit:#5dffb0;--miss:#ff7a5e;--ok:#5dffb0;--amber:#5ef0ff;
+ --serif:'Instrument Serif',Georgia,serif;--mono:'JetBrains Mono',ui-monospace,monospace;--sans:Inter,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);overflow-x:clip}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+ background:radial-gradient(900px 600px at 80% -10%,rgba(255,195,94,.12),transparent 60%),radial-gradient(700px 500px at 0% 35%,rgba(93,255,176,.05),transparent 60%),
+ linear-gradient(rgba(255,195,94,.03) 1px,transparent 1px) 0 0/44px 44px,linear-gradient(90deg,rgba(255,195,94,.03) 1px,transparent 1px) 0 0/44px 44px;
+ mask-image:linear-gradient(#000 0,#000 55%,transparent 100%)}
+main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 22px 80px}
+a{color:var(--sig)}
+.mono{font-family:var(--mono)}.dim{color:var(--dim)}.small{font-size:13px}
+h1,h2,h3{margin:0;font-weight:400}
+h2{font:400 clamp(32px,4vw,50px)/1.04 var(--serif);letter-spacing:-.01em}
+h1 em,h2 em{font-style:italic;color:var(--sig)}
+.sec{margin-top:88px}
+.eyebrow{font:600 11px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--sig);display:flex;gap:10px;align-items:center;margin-bottom:14px}
+.eyebrow::before{content:"";width:28px;height:1px;background:var(--sig)}
+.lede{color:var(--dim);max-width:68ch;margin:12px 0 0}
+.bar{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 0;border-bottom:1px solid var(--rule);font:500 11px/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.bar a{text-decoration:none}
+.live{color:var(--ok);display:inline-flex;gap:8px;align-items:center}.live i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.hero{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:48px;align-items:center;padding:60px 0 20px}
+.hero h1{font:400 clamp(42px,6vw,82px)/.98 var(--serif);letter-spacing:-.02em}
+.hero .sub{font-size:18px;color:var(--dim);max-width:52ch;margin:22px 0 0}
+.cta{display:inline-block;margin-top:26px;padding:12px 20px;border-radius:6px;background:var(--sig);color:#04060a;font:600 15px var(--sans);text-decoration:none}
+.cta2{margin-left:16px;font-size:15px}
+.gauge{position:relative;aspect-ratio:1;max-width:380px;width:100%;justify-self:center}
+.gauge svg{width:100%;height:100%;overflow:visible}
+.gauge .mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:0 60px}
+.gauge .mid b{font:400 clamp(60px,8vw,104px)/1 var(--serif);text-shadow:0 0 30px var(--glow)}
+.gauge .mid span{font:600 11px/1.5 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.readouts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border:1px solid var(--rule);border-radius:4px;background:rgba(10,15,23,.75);margin-top:26px}
+.readouts div{padding:18px;border-right:1px solid var(--rule)}.readouts div:last-child{border-right:0}
+.readouts b{display:block;font:600 26px/1.1 var(--mono)}.readouts b small{font-size:13px;color:var(--dim);font-weight:400}
+.readouts span{display:block;font-size:12px;color:var(--dim);margin-top:6px;line-height:1.35}
+.panel{background:rgba(10,15,23,.85);border:1px solid var(--rule);border-radius:6px;padding:22px}
+.ph{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline;margin-bottom:12px}
+.ph h3{font:600 15px var(--sans)}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--dim)}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+svg text{font:11px var(--mono);fill:var(--dim)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:26px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:26px}
+.how h3{font:400 28px/1.1 var(--serif);margin:6px 0 8px}.how .n{font:400 40px/1 var(--serif);color:var(--sig)}.how p{color:var(--dim);margin:0;font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font:600 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);text-align:left;padding:10px 12px;border-bottom:1px solid var(--rule)}
+td{padding:11px 12px;border-bottom:1px solid var(--rule)}td.n{font-family:var(--mono);text-align:right}th.n{text-align:right}
+.empty{border:1px dashed var(--rule);border-radius:6px;padding:28px;color:var(--dim);text-align:center}
+textarea{width:100%;min-height:96px;background:var(--panel2);border:1px solid var(--rule);border-radius:6px;color:var(--ink);font:15px/1.5 var(--sans);padding:14px;resize:vertical}
+textarea:focus{outline:1px solid var(--sig)}
+.opts{display:flex;gap:22px;flex-wrap:wrap;margin-top:10px;font-size:14px;color:var(--dim);align-items:center}
+.pred{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px;margin-top:26px;align-items:start}
+.out b{display:block;font:400 72px/1 var(--serif);color:var(--sig);text-shadow:0 0 30px var(--glow)}
+.out .rng{font:600 14px var(--mono);color:var(--ink);margin-top:8px}
+.out ul{padding-left:18px;margin:12px 0 0;font-size:14px;color:var(--dim)}
+.finds{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:26px}
+.find .stat{font:400 52px/1 var(--serif);color:var(--sig);margin:4px 0 10px}.find h3{font:600 16px/1.35 var(--sans);margin-bottom:8px}.find p{color:var(--dim);font-size:14px;margin:0}
+.steps{counter-reset:s;list-style:none;padding:0;margin:20px 0 0;display:grid;gap:10px}
+.steps li{counter-increment:s;padding:14px 16px 14px 56px;position:relative;background:var(--panel);border:1px solid var(--rule);border-radius:6px}
+.steps li::before{content:counter(s);position:absolute;left:16px;top:12px;font:400 28px/1 var(--serif);color:var(--sig)}
+code{font:13px var(--mono);background:var(--panel2);border:1px solid var(--rule);border-radius:4px;padding:1px 6px}
+.note{margin-top:16px;padding:16px 18px;border-left:2px solid var(--sig);background:var(--panel);border-radius:0 6px 6px 0;color:var(--dim);font-size:15px}
+footer{margin-top:80px;padding-top:20px;border-top:1px solid var(--rule);font-size:13px;color:var(--faint)}
+@media (max-width:860px){.hero,.grid2,.grid3,.pred,.finds{grid-template-columns:1fr}.readouts{grid-template-columns:repeat(2,minmax(0,1fr))}.readouts div{border-bottom:1px solid var(--rule)}}
+</style></head>
+<body><main>
+<div class="bar"><span>Duet ETA · for claude.ai</span><span class="live"><i></i><span id="upd">reading data…</span></span><span><a href="#how">How it works</a> · <a href="#try">Try it</a> · <a href="#install">Install</a> · <a href="https://mickyy212.github.io/Duet-/">Duet Usage</a></span></div>
+
+<section class="hero">
+ <div>
+  <div class="eyebrow">Before you hit send</div>
+  <h1>How long will Claude <em>take?</em></h1>
+  <p class="sub">Some Claude replies take seconds; building a page or a video can take many minutes. Duet ETA is a small, free add-on for claude.ai that estimates how long a reply will take as you send the prompt, runs a clock while you wait, then shows the real time. It learns from your own prompts, so its estimates get better the more you use it.</p>
+  <a class="cta" href="#install">Install it, free</a><a class="cta2" href="#try">or try an estimate here ↓</a>
+ </div>
+ <div class="gauge"><svg viewBox="0 0 200 200" id="gsvg"></svg><div class="mid"><b id="gnum">–</b><span id="glab">of replies finished inside the estimate</span></div></div>
+</section>
+<div class="readouts">
+ <div><b id="r1">–</b><span>of replies finished inside the estimate</span></div>
+ <div><b id="r2">–</b><span>of the last 20 replies did</span></div>
+ <div><b id="r3">–</b><span>shown live in the box, then checked</span></div>
+ <div><b id="r4">–</b><span>replies timed so far</span></div>
+ <div><b id="r5">–</b><span>typical reply time</span></div>
+ <div><b id="r6">–</b><span>when Claude itself says how long it will take, typically off by</span></div>
+</div>
+<p class="small dim" style="margin:12px 0 0">"Inside the estimate" means the reply finished within the time range the estimate gave. "Off by ×2" means twice as long or half as long as said.</p>
+
+<section class="sec" id="how">
+ <div class="eyebrow">How it works</div>
+ <h2>Three steps, <em>all in your browser</em></h2>
+ <div class="grid3 how">
+  <div class="panel"><div class="n">1</div><h3>You send a prompt</h3><p>A small <b>ETA</b> box in the corner of claude.ai shows the estimate, such as <code>ETA 45s (20s–2m00)</code>, and starts a clock.</p></div>
+  <div class="panel"><div class="n">2</div><h3>Claude replies</h3><p>When the reply finishes, the box shows the real time: <code>last: 38s vs ETA 45s</code>, green if it landed in the range, red if not.</p></div>
+  <div class="panel"><div class="n">3</div><h3>It learns from you</h3><p>Each kind of prompt starts from typical times. As you use it, your own replies take over: after about four of a kind, they count for more than the starting estimate.</p></div>
+ </div>
+ <div class="note">Your prompt text never leaves your browser. The box only records times and a few fixed words that describe the prompt, such as "code" or "web". It uses none of your Claude usage. If you also use <a href="https://mickyy212.github.io/Duet-/">Duet Usage</a>, the two boxes stack neatly.</div>
+</section>
+
+<section class="sec" id="try">
+ <div class="eyebrow">Try it</div>
+ <h2>Estimate <em>a prompt</em></h2>
+ <p class="lede">Type or paste a prompt. This runs the same estimate as the box, using every reply timed below. Nothing you type leaves this page.</p>
+ <div class="pred">
+  <div class="panel"><textarea id="pin" aria-label="Prompt to estimate">Build a 15-second animation of a paper boat sailing through a storm</textarea>
+   <div class="opts"><label><input type="checkbox" id="pfile"> I'm attaching files</label></div></div>
+  <div class="panel out"><span class="small dim mono" style="letter-spacing:.12em">ESTIMATED TIME</span><b id="peta">–</b><div class="rng" id="prng"></div><ul id="pnote"></ul></div>
+ </div>
+ <div class="panel" style="margin-top:16px;overflow-x:auto"><div class="ph"><h3>Every kind of prompt, as of today</h3><span class="small dim">updates with every new timing</span></div>
+  <table><thead><tr><th>Kind of prompt</th><th class="n">Timed</th><th class="n">Typical real time</th><th class="n">Estimate now</th><th class="n">Range now</th><th class="n">Learned from you</th></tr></thead><tbody id="kinds"></tbody></table></div>
+</section>
+
+<section class="sec">
+ <div class="eyebrow">Accuracy</div>
+ <h2>Every reply, <em>against the clock</em></h2>
+ <p class="lede">One column per timed reply, oldest on the left. The bar is the time range the estimate gives for it, worked out from every other reply but not that one, so it never gets to peek at the answer. The dot is how long it really took. The scale stretches so a few-second answer and a ten-minute build fit on one chart.</p>
+ <div class="panel" style="margin-top:26px"><div class="ph"><h3>Estimated range vs real time</h3><div class="legend"><span><i style="background:#2b3a4c;border-radius:2px"></i>estimated range</span><span><i style="background:var(--hit)"></i>inside</span><span><i style="background:var(--miss)"></i>outside</span></div></div><div id="pa"></div></div>
+ <div class="grid2">
+  <div class="panel"><div class="ph"><h3>Is it getting better?</h3><span class="small dim">higher is better</span></div><div id="evo1"></div><p class="small dim" style="margin:8px 0 0">Share of replies that finished inside the estimate, counting only what was known at the time: each reply is estimated from the ones before it, as the box would have. A rising line means it's learning.</p></div>
+  <div class="panel"><div class="ph"><h3>Learning vs starting estimates</h3><span class="small dim">last 20 replies, rolling</span></div><div id="evo2"></div><p class="small dim" style="margin:8px 0 0"><b style="color:var(--sig)">Gold</b>: the estimate learning from your replies. <b style="color:var(--amber)">Blue</b>: the typical times it starts from, never updated. The gap is what learning adds.</p></div>
+ </div>
+</section>
+
+<section class="sec" id="install">
+ <div class="eyebrow">Get it</div>
+ <h2>Install <em>in two minutes</em></h2>
+ <p class="lede">Paste this into any Claude chat. Claude walks you through the rest.</p>
+ <div class="panel" style="margin-top:22px;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><code id="icmd" style="font-size:15px;padding:8px 12px">Repo: https://github.com/mickyy212/Duet-ETA Recall Duet ETA Install</code><button id="icopy" style="font:600 14px var(--sans);padding:9px 16px;border-radius:6px;border:0;background:var(--sig);color:#04060a;cursor:pointer">Copy</button></div>
+</section>
+
+<footer>Duet ETA is free and runs entirely in your browser. Timings on this page: <a href="data/eta.csv">reply timings</a> (numbers and fixed keywords only, no prompt text). Source code: <a id="repo" href="https://github.com/mickyy212/Duet-ETA">github.com/mickyy212/Duet-ETA</a>. Sister tool: <a href="https://mickyy212.github.io/Duet-/">Duet Usage</a>, which estimates how much of your Claude usage limit a prompt will use.</footer>
+</main>
+<script src="eta-model.js"></script>
+<script>
+const $ = id => document.getElementById(id), M = window.EtaModel;
+// repo link from the github.io address, so a copy made with tools/make-kit.js links to its own repo
+(() => { const o = location.hostname.split('.')[0], r = location.pathname.split('/').filter(Boolean)[0];
+  if (/github\.io$/.test(location.hostname) && r) $('repo').href = `https://github.com/${o}/${r}`; })();
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = s => s == null || s === '' || !isFinite(s) ? '–' : s < 90 ? `${Math.round(s)}s` : s < 5400 ? `${Math.floor(s / 60)}m${String(Math.round(s % 60)).padStart(2, '0')}` : `${(s / 3600).toFixed(1)}h`;
+const pc = x => x == null || !isFinite(x) ? '–' : Math.round(x * 100) + '<small>%</small>';
+const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN;
+const medv = a => { if (!a.length) return NaN; const s = [...a].sort((x, y) => x - y); return s[s.length >> 1]; };
+const NAME = k => (M.NAMES && M.NAMES[k]) || k;
+let ROWS = [];
+function csv(t) { const L = t.trim().split(/\r?\n/), h = L[0].split(','); return L.slice(1).filter(Boolean).map(l => { const v = l.split(','); return Object.fromEntries(h.map((k, i) => [k, v[i] ?? ''])); }); }
+const kOf = r => r.kind || M.kind(r);
+const inR = (r, p) => +r.secs >= p.lo && +r.secs <= p.hi;
+const loo = r => M.predict({ kind: kOf(r) }, ROWS.filter(x => x !== r));
+const online = (r, i) => M.predict({ kind: kOf(r) }, ROWS.slice(0, i));
+function gauge(v) {
+  const r = 84, c = 2 * Math.PI * r, f = v == null || !isFinite(v) ? 0 : v;
+  $('gsvg').innerHTML = `<circle cx="100" cy="100" r="${r}" fill="none" stroke="#1b2532" stroke-width="10"/>
+   ${!f ? '' : `<circle cx="100" cy="100" r="${r}" fill="none" stroke="var(--sig)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c * f} ${c}" transform="rotate(-90 100 100)" style="filter:drop-shadow(0 0 8px var(--glow))"/>`}`;
+  $('gnum').textContent = !isFinite(v) ? '–' : Math.round(v * 100) + '%';
+}
+function svgWrap(el, h, inner) { el.innerHTML = `<svg width="100%" height="${h}" viewBox="0 0 ${el.clientWidth || 800} ${h}">${inner}</svg>`; }
+function chartPA(G) {
+  const el = $('pa');
+  if (!G.length) { el.innerHTML = '<div class="empty">No replies timed yet. The first timings will appear here.</div>'; return; }
+  const W = el.clientWidth || 800, H = 320, L = 46, R = 10, T = 10, B = 26;
+  const vals = G.flatMap(({ r, p }) => [p.lo, p.hi, +r.secs]).filter(x => x > 0);
+  const lo = Math.log10(Math.max(1, Math.min(...vals) / 1.5)), hi = Math.log10(Math.max(...vals) * 1.5);
+  const y = s => T + (H - T - B) * (1 - (Math.log10(Math.max(1, s)) - lo) / (hi - lo));
+  const bw = (W - L - R) / G.length, x = i => L + bw * (i + .5);
+  let g = '';
+  for (const t of [1, 3, 10, 30, 60, 180, 600, 1800, 3600]) if (Math.log10(t) >= lo && Math.log10(t) <= hi)
+    g += `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" stroke="#141c27"/><text x="${L - 6}" y="${y(t) + 4}" text-anchor="end">${fmt(t)}</text>`;
+  G.forEach(({ r, p }, i) => {
+    const ok = inR(r, p), w = Math.max(2, Math.min(14, bw * .6));
+    g += `<rect x="${x(i) - w / 2}" y="${y(p.hi)}" width="${w}" height="${Math.max(2, y(p.lo) - y(p.hi))}" rx="2" fill="#2b3a4c"><title>${esc(NAME(p.kind))} · estimate ${fmt(p.eta)} (${fmt(p.lo)}–${fmt(p.hi)}) · real ${fmt(+r.secs)}</title></rect>`;
+    g += `<circle cx="${x(i)}" cy="${y(+r.secs)}" r="${Math.max(2.5, Math.min(5, bw * .3))}" fill="${ok ? 'var(--hit)' : 'var(--miss)'}"/>`;
+  });
+  g += `<text x="${L}" y="${H - 6}">oldest</text><text x="${W - R}" y="${H - 6}" text-anchor="end">newest</text>`;
+  svgWrap(el, H, g);
+}
+function lines(el, series, fmtY, yMin, yMax) {
+  const n = Math.max(0, ...series.map(s => s.pts.length));
+  if (n < 2) { el.innerHTML = '<div class="empty">Needs a few more timed replies.</div>'; return; }
+  const W = el.clientWidth || 500, H = 220, L = 44, R = 40, T = 10, B = 22;
+  const y = v => T + (H - T - B) * (1 - (v - yMin) / (yMax - yMin)), x = i => L + (W - L - R) * i / (n - 1);
+  let g = '';
+  for (let k = 0; k <= 4; k++) { const v = yMin + (yMax - yMin) * k / 4; g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#141c27"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${fmtY(v)}</text>`; }
+  for (const s of series) { if (s.pts.length < 2) continue; const off = n - s.pts.length;
+    g += `<polyline fill="none" stroke="${s.c}" stroke-width="2" points="${s.pts.map((v, i) => `${x(i + off)},${y(v)}`).join(' ')}"/>`;
+    const lv = s.pts[s.pts.length - 1]; g += `<text x="${W - R + 4}" y="${y(lv) + 4}" style="fill:${s.c}">${fmtY(lv)}</text>`; }
+  g += `<text x="${L}" y="${H - 4}">first reply</text><text x="${W - R}" y="${H - 4}" text-anchor="end">latest</text>`;
+  svgWrap(el, H, g);
+}
+function kinds() {
+  const tb = $('kinds'); tb.innerHTML = '';
+  const rowsK = M.KINDS.map(k => { const rs = ROWS.filter(r => kOf(r) === k && M.usable(r)); return { k, rs, now: M.predict({ kind: k }, ROWS) }; }).sort((a, b) => b.rs.length - a.rs.length);
+  for (const { k, rs, now } of rowsK) tb.insertAdjacentHTML('beforeend', `<tr><td>${esc(NAME(k))}</td><td class="n">${rs.length}</td><td class="n">${rs.length ? fmt(medv(rs.map(r => +r.secs))) : '–'}</td><td class="n">${fmt(now.eta)}</td><td class="n">${fmt(now.lo)}–${fmt(now.hi)}</td><td class="n">${Math.round(rs.length / (rs.length + 4) * 100)}%</td></tr>`);
+}
+function predictBox() {
+  const f = M.features($('pin').value, $('pfile').checked ? 1 : 0), p = M.predict(f, ROWS);
+  $('peta').textContent = fmt(p.eta); $('prng').textContent = `likely between ${fmt(p.lo)} and ${fmt(p.hi)}`;
+  $('pnote').innerHTML = `<li>Read as <strong style="color:var(--ink)">${esc(NAME(p.kind))}</strong>.</li><li>${p.n ? `Learned from ${p.n} timed repl${p.n > 1 ? 'ies' : 'y'} of this kind (they count for ${Math.round(p.n / (p.n + 4) * 100)}% of the estimate).` : 'No replies of this kind timed yet, so this is the typical starting time.'}</li>`;
+}
+function render() {
+  const U = ROWS.filter(M.usable), G = U.map(r => ({ r, p: loo(r) }));
+  const learn = G.length ? G.filter(g => inR(g.r, g.p)).length / G.length : NaN;
+  const l20 = G.length >= 20 ? G.slice(-20).filter(g => inR(g.r, g.p)).length / 20 : NaN;
+  const live = M.score(ROWS), s = U.map(r => +r.secs);
+  const st = U.filter(r => r.stated_eta_s !== '').map(r => Math.abs(Math.log(+r.secs / Math.max(1, +r.stated_eta_s)))).sort((a, b) => a - b);
+  gauge(learn);
+  $('r1').innerHTML = pc(learn); $('r2').innerHTML = pc(l20);
+  $('r3').innerHTML = live.n ? `${pc(live.in_range)} <small>of ${live.n}</small>` : '–';
+  $('r4').textContent = U.length; $('r5').textContent = fmt(medv(s));
+  $('r6').innerHTML = st.length ? `×${Math.exp(st[st.length >> 1]).toFixed(1)} <small>(${st.length})</small>` : '–';
+  chartPA(G);
+  const idx = ROWS.map((r, i) => [r, i]).filter(([r]) => M.usable(r));
+  let hit = 0; const run = [], rl = [], rs = [], hl = [], hs = [];
+  idx.forEach(([r, i], k) => { const ok = inR(r, online(r, i)); hit += ok; run.push(hit / (k + 1)); hl.push(ok); hs.push(inR(r, M.predict({ kind: kOf(r) }, [])));
+    if (k >= 19) { rl.push(mean(hl.slice(-20))); rs.push(mean(hs.slice(-20))); } });
+  lines($('evo1'), [{ pts: run.slice(4), c: 'var(--sig)' }], v => Math.round(v * 100) + '%', 0, 1);
+  lines($('evo2'), [{ pts: rs, c: 'var(--amber)' }, { pts: rl, c: 'var(--sig)' }], v => Math.round(v * 100) + '%', 0, 1);
+  kinds(); predictBox();
+}
+$('pin').addEventListener('input', predictBox); $('pfile').addEventListener('change', predictBox);
+addEventListener('resize', () => { clearTimeout(window.__r); window.__r = setTimeout(render, 200); });
+fetch('data/eta.csv?t=' + Date.now()).then(r => r.ok ? r.text() : '').then(t => {
+  ROWS = t ? csv(t) : [];
+  const last = ROWS[ROWS.length - 1];
+  $('upd').textContent = ROWS.length ? `${ROWS.filter(M.usable).length} replies timed · newest ${last.date}` : 'no replies timed yet';
+  render();
+}).catch(() => { $('upd').textContent = 'no replies timed yet'; render(); });
+$('icopy').addEventListener('click', () => { navigator.clipboard.writeText($('icmd').textContent).then(() => { $('icopy').textContent = 'Copied'; setTimeout(() => $('icopy').textContent = 'Copy', 1500); }); });
+</script>
+</body></html>
