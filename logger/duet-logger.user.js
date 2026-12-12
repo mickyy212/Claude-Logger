@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Duet usage logger
 // @namespace    duet
-// @version      0.5.7
+// @version      0.5.8
 // @updateURL    https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @downloadURL  https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @description  Logs the cost of every claude.ai prompt (5h and weekly usage before/after, chat size, pause, steps, reply size) and every weekly tick. No Claude steps, no usage.
@@ -122,7 +122,8 @@
   }
   const allIds = new Set();  // every tool id seen on this page: a reloaded chat history repeats old ids, which don't count
   const ID_RE = /(?:srv)?toolu_[A-Za-z0-9]{8,}/g, KW_RE = /tool_use(?!_id)/g;
-  const rpcTools = () => Math.max(rpc.ids.size, rpc.starts);  // the word alone (rpc_kw) is only a diagnostic: history text can hold it too
+  const rpcTools = () => Math.max(rpc.ids.size, rpc.starts);
+  const globalRpc = () => rpc;  // the word alone (rpc_kw) is only a diagnostic: history text can hold it too
   async function readRpc(r, ct) {
     rpc.n++; rpc.cts.add(ct);
     try {
@@ -276,14 +277,18 @@
     return t.filter(Boolean);
   }
 
-  function rpcTags(t0, statusAt) {
+  // v0.5.8: a cut turn (next send came before its row was written) used to read the NEXT turn's rpc counts (export
+  // 15:34: light turn showed rpc_ids=1 with rpc_s after its own end). The state is now copied at the next send.
+  let rpcPrev = null;
+  const rpcSnap = () => ({ ...rpc, ids: new Set(rpc.ids), cts: new Set(rpc.cts), evs: new Set(rpc.evs), types: new Set(rpc.types), keys: new Set(rpc.keys) });
+  function rpcTags(t0, statusAt, rpc = globalRpc()) {
     const t = [];
     if (rpc.n) t.push(`rpc=${rpc.n}`, `rpc_ct=${[...rpc.cts].join('.')}`, `rpc_kb=${Math.round(rpc.bytes / 1024)}`, `rpc_fr=${rpc.frames}`, rpc.f0 ? `rpc_f0=${rpc.f0}` : '', `rpc_ids=${rpc.ids.size}`, `rpc_kw=${rpc.kw}`, `rpc_ln=${rpc.lines}`, `rpc_js=${rpc.json}`, `rpc_st=${rpc.starts}`, rpc.shape ? `rpc_shape=${shapeTag(rpc.shape)}` : '', `rpc_b64=${rpc.b64}`, `rpc_bj=${rpc.bj}`, rpc.dshape ? `rpc_dshape=${shapeTag(rpc.dshape)}` : '', rpc.evs.size ? `rpc_ev=${[...rpc.evs].join('.')}` : '', rpc.types.size ? `rpc_types=${[...rpc.types].join('.')}` : '', rpc.keys.size ? `rpc_keys=${[...rpc.keys].join('.')}` : '', rpc.firstTool ? `rpc_s=${Math.round((rpc.firstTool - t0) / 1000)}` : '');
     if (statusAt) t.push(`status_s=${Math.round((statusAt - t0) / 1000)}`);
     return t.filter(Boolean);
   }
   const main = () => {
-  const V = '0.5.7';
+  const V = '0.5.8';
   const START_CTX_K = 38;          // fixed start of a chat (system prompt + tools), see the plan
   const IDLE_POLL_MS = 60_000;     // idle reading, to spot usage from other devices
   const AFTER_WAITS = [3_000, 12_000];
@@ -702,6 +707,7 @@
     const t0 = Date.now(), attach = lastAttach;
     if (!text.trim() && !attach) return;  // v0.1.4: a send with files and no text is still a turn
     const beforeP = reading();
+    if (busy) rpcPrev = rpcSnap();  // v0.5.8: keep the cut turn's own counts
     startRpc();  // v0.5.5: rpc tool counts belong to the newest send
     if (busy) { if (nextText == null) { nextText = text; nextBeforeP = beforeP; } wasCut = true; if (cut) cut(); }
     queued.push({ text, beforeP });
@@ -788,7 +794,7 @@
       late_delta: early && after ? +(after.pct - early.pct).toFixed(2) : '',
       secs, steps_est: cs ? cs.steps : rs.steps, reply_chars: cs ? cs.chars : rs.chars, artifact: rs.artifact, attachments: attach,
       ...feats, other_usage: idleMoved ? 1 : 0, reset,
-      tags: [get('tags', ''), wasCut ? 'cut=1' : '', wasCut && cs ? 'part=1' : '', !text.trim() ? 'files_only=1' : '', `src=${src}`, liveSrc ? `livesrc=${liveSrc}` : '', ...netTags(t0), ...rpcTags(t0, statusAt), domTag(wasCut ? n0 : -1)].filter(Boolean).join(';'),
+      tags: [get('tags', ''), wasCut ? 'cut=1' : '', wasCut && cs ? 'part=1' : '', !text.trim() ? 'files_only=1' : '', `src=${src}`, liveSrc ? `livesrc=${liveSrc}` : '', ...netTags(t0), ...(wasCut && rpcPrev ? rpcTags(t0, 0, rpcPrev) : rpcTags(t0, 0)), domTag(wasCut ? n0 : -1)].filter(Boolean).join(';'),
       w_before: before && before.week != null ? before.week : '', w_after: after && after.week != null ? after.week : '',
       w_cost: before && after && before.week != null && after.week != null && after.week >= before.week - 0.05
         ? +(after.week - before.week).toFixed(2) : '',
