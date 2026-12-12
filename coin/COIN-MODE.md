@@ -3,30 +3,27 @@
 **On:** `Claude Coin enable` (in any chat that has this repo added or referenced). **Off:** `Claude Coin disable`.
 Asked for by Joey, 2026-12-12 15:39.
 
-## What Joey sees (v2, Joey 2026-12-12 15:55: minimal overhead)
-Every reply starts with one short line, and Claude goes straight on unless the task is **big**:
+## What Joey sees (v3, Joey 2026-12-12 16:30: nothing in chat unless big)
+Normal replies carry **no coin line at all**: the logger's Usage box shows the coins (est, live, last turn) and a gold
+5-hour usage bar, so the chat stays clean. Only a **big** task gets a line, and Claude stops for a typed yes:
 
 ```
-~0.5 coins (0.29%)                                  ← small: Claude just does it, same turn
 Estimate 9.5 coins (5.6% of 5-hour limit) · range 7–14 · multi-file build, ~15 tools
 
-Continue? yes / no                                   ← big: Claude stops and waits for a typed yes
+Continue? yes / no
 ```
 
-- **Big = estimate of 5% of the 5-hour limit or more ≈ 8.4 coins** (Joey, 2026-12-12 15:56; was 2 coins): long
-  multi-file builds, big research runs, films with many renders. Most everyday work, pages, docs and repo tasks
-  included, is under it and just runs with the one-line estimate. Also stop whenever the top of the range passes 10% (≈17 coins), as always.
+- **Big = estimate of 5% of the 5-hour limit or more ≈ 8.4 coins** (Joey, 2026-12-12 15:56), or the top of the range
+  over **10% of the 5-hour limit** (≈17 coins; say that plainly too). Both thresholds are % of the **5-hour** limit, not weekly.
 - **Coins** = Claude Coins: 1 coin = the 5-hour cost of one coin-v1 action (coin/TEST.md), **0.59% of the 5-hour
   limit** as of 2026-12-12 (15 actions, 1 run). `coin/estimate.js` recomputes it from coin/runs.csv.
-- **Brackets** = the same estimate as a % of the **5-hour limit** (not the weekly limit).
 - **Yes** → do the task. **No** → don't; ask what to change (often a cheaper way, e.g. no web search).
-- **The Usage box (logger v0.6.0+) shows coins too**: `est` before/at send, `live` while the reply runs, `last:`
-  after. That works in every chat, repo or not, at zero usage; Claude's line adds what only Claude knows: its plan.
+- v2 (15:55–16:30) put `~N coins (x%)` on every reply; dropped because the box already shows it.
 
 ## How Claude does it (keep it cheap: the estimate must cost far less than the task)
 1. **At `Claude Coin enable`:** run `node coin/estimate.js --table` once (clone the repo first if it isn't in the
    session; if there is no shell, read the table in "Fallback table" below). Reply with only:
-   `Claude Coin on · 1 coin = X% of the 5-hour limit · type "Claude Coin disable" to stop.`
+   `Claude Coin on · 1 coin = X% of the 5-hour limit · estimates only for big tasks (5%+) · type "Claude Coin disable" to stop.`
 2. **For each later prompt:** no tool call for the estimate. Pick the row from the table that matches **what you
    will actually do**, not the prompt's words: you know your plan, and tool steps decide the cost (Maude's review).
    - Will answer from what you know, no tools → `followup` in an ongoing chat, `short` as the first message.
@@ -36,8 +33,8 @@ Continue? yes / no                                   ← big: Claude stops and w
    - Several tool steps planned → use the live rows (`2+ / 3+ / 4+ / 8+ steps`) by planned step count, and take the
      higher of that and the kind row.
    - Chat longer than ~40k tokens → add 0.7 coin per 100k tokens above 40k.
-   Under 5% (≈8.4 coins): write only `~N coins (x%)` as the first line and carry on in the same reply.
-   5% or more: write the full `Estimate …` line, rounding coins to 0.1 and % to 2 decimals, range in coins.
+   Under 5% of the 5-hour limit (≈8.4 coins) and range top under 10%: **write nothing about coins**, just do the task.
+   5% or more (or range top over 10%): write the full `Estimate …` line, rounding coins to 0.1 and % to 2 decimals, range in coins.
 3. **Menu (big tasks only): typed, never AskUserQuestion** (Joey, 2026-12-12 15:49). End the reply with
    `Continue? yes / no` on its own line and stop; do the task in the next turn after Joey types yes. A menu ends the logged turn at the menu, so
    the work after "yes" got no logger row (export 15:47: animation estimated 7.2 coins, really ~3.9, unseen). Typed

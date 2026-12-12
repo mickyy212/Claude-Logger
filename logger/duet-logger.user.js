@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Duet usage logger
 // @namespace    duet
-// @version      0.7.2
+// @version      0.7.3
 // @updateURL    https://raw.githubusercontent.com/mickyy212/Claude-Logger/main/logger/duet-logger.user.js
 // @downloadURL  https://raw.githubusercontent.com/mickyy212/Claude-Logger/main/logger/duet-logger.user.js
 // @description  Logs the cost of every claude.ai prompt (5h and weekly usage before/after, chat size, pause, steps, reply size) and every weekly tick. No Claude steps, no usage.
@@ -288,7 +288,7 @@
     return t.filter(Boolean);
   }
   const main = () => {
-  const V = '0.7.2';
+  const V = '0.7.3';
   const START_CTX_K = 38;          // fixed start of a chat (system prompt + tools), see the plan
   const IDLE_POLL_MS = 60_000;     // idle reading, to spot usage from other devices
   // v0.6.3: claude.ai's usage figure lags, so a turn's last +0.1–0.2 often lands after its 12 s after-reading. v0.6.2
@@ -1017,6 +1017,7 @@
       }
     }
     lastAfter = r;
+    if (!busy) paint();  // v0.7.3: keep the 5-hour bar current
   }, IDLE_POLL_MS);
 
   // ---------- panel ----------
@@ -1095,9 +1096,14 @@
     const busyNow = (logging || busy) && curEst;
     const top = busyNow ? (curLive ? `${goldC(curLive.pct)} <span style="opacity:.6">live</span>` : `${goldC(curEst.pct)} <span style="opacity:.6">est</span>`)
       : last && last.cost !== '' ? `${goldC(last.cost)} <span style="opacity:.6">last turn</span>` : '';
+    // v0.7.3 (display only): a gold bar to the right of the headline = 5-hour usage now, like claude.ai's own usage bar
+    // (Joey, 2026-12-12 16:30). Latest reading: idle poll or the last turn's after-reading.
+    const five = lastAfter && lastAfter.pct != null ? +lastAfter.pct : last && last.after !== '' && last.after != null ? +last.after : null;
+    const bar = five == null ? '' : (() => { const f = Math.max(0, Math.min(100, five)); const col = f >= 90 ? '#ff6b5e' : '#ffc83d';
+      return ` <span title="5-hour usage ${f.toFixed(1)}%" style="display:inline-flex;align-items:center;gap:3px;vertical-align:middle;margin-left:6px"><span style="display:inline-block;width:64px;height:7px;border-radius:4px;background:#2a3445;overflow:hidden"><span style="display:block;height:100%;width:${f}%;background:${col};border-radius:4px"></span></span><span style="color:${col};font-weight:600">${Math.round(f)}%</span></span>`; })();
     const im = importInfo();
     const rem = im.due ? `<div style="color:#ffb547;margin-top:2px">Import due: ${im.fresh} new turns. Click <b>CSV</b> + <b>weekly CSV</b>, then in a fresh chat say "import my Duet export". <button data-a="later">later</button></div>` : '';
-    panel.innerHTML = `${top ? `<div style="margin-bottom:1px">${top}</div>` : ''}<b>Usage</b> <span style="opacity:.5">v${V}</span> <span style="opacity:.6">· ${n} rows · ${im.fresh} since export</span>${w}${line}${rem}
+    panel.innerHTML = `${top || bar ? `<div style="margin-bottom:1px">${top}${bar}</div>` : ''}<b>Usage</b> <span style="opacity:.5">v${V}</span> <span style="opacity:.6">· ${n} rows · ${im.fresh} since export</span>${w}${line}${rem}
       <div style="margin-top:2px;display:flex;gap:3px;flex-wrap:nowrap">
       <button data-a="csv">CSV</button><button data-a="wcsv">weekly CSV</button><button data-a="text">texts (local)</button><button data-a="tags">tags</button><button data-a="clear">clear</button></div>`;
     panel.querySelectorAll('button').forEach(b => { b.style.cssText = 'font:9px system-ui;padding:0 4px;border-radius:4px;border:0;cursor:pointer'; });

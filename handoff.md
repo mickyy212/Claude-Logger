@@ -1,5 +1,5 @@
 # Duet usage meter — handoff (one page)
-Updated 2026-12-12 16:35 ET (account B). **New account taking over? Read TAKEOVER.md first.** Keep this file to about one page: every session reads it first. Full history, old
+Updated 2026-12-12 16:40 ET (account B). **New account taking over? Read TAKEOVER.md first.** Keep this file to about one page: every session reads it first. Full history, old
 rules and every past measurement are in `handoff-archive.md`; open it only for a specific detail.
 
 ## STANDING RULES
@@ -22,8 +22,10 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
   Chrome on Joey's computer). If it fails, tell Joey and redo it that week. See coin/TEST.md.
 - **Star Sovereign workers** (Goofy, Alex): ETA logging is off unless Joey turns on ETA mode; they read only
   STAR-SOVEREIGN-REF.md. Their Star Sovereign work always needs Joey's permission.
-- **Claude Coin is the main feature** (Joey, 2026-12-12 15:53). `Claude Coin enable` → every reply starts `~N coins (x%)`;
-  big tasks (5%+ of 5h ≈ 8.4 coins; Joey 15:56) get the full estimate + typed `Continue? yes / no` (no menu tool). Exports every 2–3 days. `Claude Coin disable` stops it. See coin/COIN-MODE.md.
+- **Claude Coin is the main feature** (Joey, 2026-12-12 15:53). `Claude Coin enable` → **v3 (Joey 16:30): no coin line in
+  chat for normal replies** (the Usage box shows coins + a gold 5-hour bar); only big tasks (5%+ of the 5-hour limit ≈ 8.4
+  coins, or range top over 10% of 5h) get the full estimate + typed `Continue? yes / no`. Exports every 2–3 days.
+  `Claude Coin disable` stops it. See coin/COIN-MODE.md.
 - **Per export**: `node logger/import.js <csv>` → `node logger/score.js` → `node logger/tokens.js` → `node eta/score.js` → commit →
   `node browser-calibration/batches.js` → commit batches.json → push both branches.
 
@@ -158,6 +160,7 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
 
 ## CHANGELOG
 Newest first. Keep the last ~10 lines here; move older ones to the top of the CHANGELOG in handoff-archive.md.
+- [Claude web session, account B] 2026-12-12 16:40 — LOGGER v0.7.3 + COIN MODE v3: gold 5-hour usage bar beside the coin headline (display only, red at 90%+); coin mode shows nothing in chat unless big (5%+ of 5h, or range top 10%+). Files touched: logger/duet-logger.user.js, logger/README.md, coin/COIN-MODE.md, CLAUDE.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 16:35 — EXPORT 16:26 + LOGGER v0.7.2: +11 turn rows (181), +12 weekly ticks (154), first ETA rows. v0.7.2: ETA no longer flags cut=1 when the next send lands after the reply stopped streaming. Files touched: browser-calibration/*, logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 16:25 — REPO RENAMED to mickyy212/Claude-Logger (Chrome, GitHub settings). Links updated across the repo (not history/data); logger v0.7.1 = new update URL only. Files touched: README.md, TAKEOVER.md, coin/TEST.md, index.html, logger/*, maude/README.md, maude/index.html, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 16:35 — LOGGER v0.7.0 + ETA MERGE: silent ETA (reply time) in the exports only (`eta_*` columns, own model/flags/trust), box unchanged; Duet-ETA merged into eta/ (legacy tracker in eta/legacy/); eta/score.js + site ETA tab (#eta); import.js takes old and new headers; sync.js syncs both models. Files touched: logger/duet-logger.user.js, logger/import.js, logger/sync.js, logger/README.md, eta/*, index.html, browser-calibration/eta-scorecard.json, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
@@ -167,4 +170,3 @@ Newest first. Keep the last ~10 lines here; move older ones to the top of the CH
 - [Claude web session, account B] 2026-12-12 16:02 — LOGGER v0.6.2: gold coin amount moved to the top line of the box (live > est > last). Display only. Files touched: logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 16:00 — LOGGER v0.6.1: coin amounts in the box are 15 px gold (est, live, last). Display only. Files touched: logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:59 — COIN MODE BIG THRESHOLD 5%: typed yes/no only when the estimate is 5%+ of the 5-hour limit (≈8.4 coins), was 2 coins. Files touched: coin/COIN-MODE.md, CLAUDE.md, handoff.md, handoff-archive.md.
-- [Claude web session, account B] 2026-12-12 15:58 — CLAUDE COIN V2 + LOGGER v0.6.0: box shows est/live/last in coins with % (display only, COIN_PCT 0.593); import reminder 50 turns or 10+ and 2 days. Coin mode: one-line `~N coins` on every reply, typed yes/no only for big tasks (2+ coins). Files touched: logger/duet-logger.user.js, coin/COIN-MODE.md, CLAUDE.md, handoff.md, handoff-archive.md.

@@ -5,7 +5,7 @@ measurements, and shows an estimate before and during each reply. Site: https://
 
 **Picking up this project (new Claude account)?** Start with [TAKEOVER.md](TAKEOVER.md), then [handoff.md](handoff.md).
 
-**Status (2026-12-12):** logger v0.7.2 (also times every reply, silently: ETA columns in the exports and an ETA tab on the site, kept apart from usage; late usage rise now added to the turn instead of flagged as other usage; costs in Claude Coins in the box; tokens per turn + a live estimate while the reply runs, both awaiting real
+**Status (2026-12-12):** logger v0.7.3 (gold 5-hour usage bar in the box; also times every reply, silently: ETA columns in the exports and an ETA tab on the site, kept apart from usage; late usage rise now added to the turn instead of flagged as other usage; costs in Claude Coins in the box; tokens per turn + a live estimate while the reply runs, both awaiting real
 data); site and scoring count only trusted measurements (22 of 73 so far); the before-send estimate does not yet
 beat "always guess the median" (see browser-calibration/scorecard.json and maude/review.md).
 
