@@ -1394,5 +1394,39 @@
     "weekly": 136
    }
   }
+ },
+ {
+  "commit": "0afe4ae",
+  "time": "2026-12-12T16:00:55-05:00",
+  "label": "Export 16:00: v0.6.2 confirmed",
+  "milestone": null,
+  "first_label": "Export 16:00: v0.6.2 confirmed",
+  "kind": "logger",
+  "added": {
+   "results": 0,
+   "tracker": 0,
+   "logger": 12,
+   "weekly": 6
+  },
+  "after": {
+   "units": 45,
+   "in_range": 0.733,
+   "mae": 0.487,
+   "mae10": 0.89,
+   "tracker": 5,
+   "logger": 170,
+   "chats": 17,
+   "clean": 114,
+   "first_turn": 0.75,
+   "followup": 0.3,
+   "ticks": 142,
+   "five_per_w": 6.028,
+   "rows": {
+    "results": 113,
+    "tracker": 6,
+    "logger": 170,
+    "weekly": 142
+   }
+  }
  }
 ]
