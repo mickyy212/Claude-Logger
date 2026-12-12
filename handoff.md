@@ -29,7 +29,7 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
 
 ## CURRENT STATE
 - **Repo renamed Duet- → Claude-Logger (16:22, Joey 16:09)** via Chrome. Links in the repo updated, logger v0.7.1 (new
-  update URL). Site: https://mickyy212.github.io/Claude-Logger (old /Duet- address is gone). Old git URLs redirect.
+  update URL), **live in Joey's Tampermonkey 16:24 ET**. Site: https://mickyy212.github.io/Claude-Logger (old /Duet- address is gone). Old git URLs redirect.
 - **ETA merged in (v0.7.0, 16:35, Joey 16:09):** the logger times every reply silently: 18 `eta_*` columns at the end of
   the turn CSV, 4 in the weekly CSV, nothing in the box. Duet-ETA's model moved to eta/ (v2 priors from 125 logged
   turns + step priors for a live ETA); old tracker in eta/legacy/. Site: one site, ETA on its own tab `#eta` (Joey
