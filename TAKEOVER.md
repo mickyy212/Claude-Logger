@@ -101,7 +101,7 @@ different account (or plan) while the logger runs:
 ## 9. Recommended next steps, in order
 1. **Get real data**: ask Joey to use Claude normally for a day or two with the logger (check the box says v0.5.2;
    tag the account if it changed, section 4), then export. Run section 8.
-2. **Show the scorecard on the site** (Accuracy tab): baselines next to the model, interval score, and the live
+2. **DONE 2026-12-12 14:50: scorecard on the site** (Accuracy tab): baselines next to the model, interval score, and the live
    estimate once it has 20 trusted rows. Keep only trusted rows. Bump `?v=` if the model file changes.
 3. **Freeze the logger** for a data window (Maude fix 3): no logger changes for ~2 weeks unless a bug breaks
    measuring; tag rows `meta=1` for chats about Duet itself so "everyday" turns can be scored apart.

@@ -1,5 +1,5 @@
 # Duet usage meter — handoff (one page)
-Updated 2026-12-12 14:46 ET (account B). **New account taking over? Read TAKEOVER.md first.** Keep this file to about one page: every session reads it first. Full history, old
+Updated 2026-12-12 14:50 ET (account B). **New account taking over? Read TAKEOVER.md first.** Keep this file to about one page: every session reads it first. Full history, old
 rules and every past measurement are in `handoff-archive.md`; open it only for a specific detail.
 
 ## STANDING RULES
@@ -50,7 +50,7 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
 - **Logger open bugs**: files-only turns cut by a quick send (v0.1.7 bug, fix untested); a message sent mid-turn
   is folded into that turn on claude.ai, so the logger splits it into two rows (fix idea: merge).
 - **Sister repo** Duet-ETA (reply time): eta-tracker.user.js, not yet run on claude.ai.
-- **Site**: https://mickyy212.github.io/Duet- (index.html; coin tab #coin). Scorecard not shown on it yet.
+- **Site**: https://mickyy212.github.io/Duet- (index.html; coin tab #coin). Accuracy tab shows the scorecard (scorecard.json).
 
 - **Account handover (14:40)**: a new Claude account takes over while the old one's weekly usage resets. The
   Monday coin task (trig_01MkE6Kz8GkjXJd21EAUigpW, Mon 14:23 ET) still lives on the OLD account: check Monday that
@@ -69,15 +69,26 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
   from v0.5.0/0.5.1 are end-of-reply only: grade them apart (score.js doesn't yet). Built-in browser can't run JS on
   claude.ai, so the real stream format is unverified.
 
+- **Export 14:45 (v0.5.2 first real rows, 4 of them):** the stream reader **never fired on real claude.ai**:
+  livesrc=page on 3 rows, data on 1, stream on 0. The page fallback did fire early once (egjytx: tool at 9 s of a
+  38 s reply), halfway once (30/61 s), and gave a **false "tool turn" at 2 s on a light 0.1% turn** (5p1s8a t5).
+  Next fix: log what the fetch wrapper sees (URL/content-type) to find the real stream, and require a real
+  tool_use before saying "tool". Tokens: 5 usable rows, correlation **−0.56** (worse than before); tok_new_k still
+  tiny on tool turns, so tool results are likely not counted. Scorecard (54 trusted): median still best (6.65 vs
+  NEW 7.13); LIVE (during reply) 4 rows, 2.18 but too few. **Scorecard now on the site** (Accuracy tab).
+
 ## NEXT
-1. Joey: v0.5.2 is live (14:38). Use Claude normally (some tool turns), export. Account tags are added at import.
-2. Import; run tokens.js: does wtok_k track cost (Maude's proxy got 0.95)? Check tool-heavy rows.
-3. Score the live estimate (`LIVE (during reply)`) once 20+ rows have it; check it on real tool turns.
-4. Show the scorecard on the site (Accuracy tab), trusted rows only.
-5. Freeze the logger for a ~2-week data window (Maude fix 3); tag Duet-building chats `meta=1`.
+1. **Fix the live estimate's source** (logger v0.5.3): record which requests the fetch wrapper sees on claude.ai
+   (path + content-type only, no text) so the stream can be found; don't call "tool" from page rows without a real
+   tool call. Needs a short test with Joey or Claude in Chrome on claude.ai.
+2. Joey: keep using Claude normally (tool turns too), export. Import; run tokens.js; check livesrc and live_s.
+3. Find why tool turns show tiny tok_new_k (conversation JSON with render_all_tools=true) and fix turnTokens.
+4. Score the live estimate once 20+ trusted rows have it (v0.5.2+ rows only).
+5. Freeze the logger for a ~2-week data window after the v0.5.3 fix (Maude fix 3); tag Duet-building chats `meta=1`.
 
 ## CHANGELOG
 Newest first. Keep the last ~10 lines here; move older ones to the top of the CHANGELOG in handoff-archive.md.
+- [Claude web session, account B] 2026-12-12 14:50 — EXPORT + SCORECARD ON SITE: +7 turn rows (125), +11 weekly ticks (106); 54 trusted, median still best (6.65 vs NEW 7.13), LIVE during reply 4 rows. First real v0.5.2 rows: livesrc=stream never seen (page 3, data 1), one false tool call on a light turn. tokens.js: 5 rows, r=−0.56. Accuracy tab now shows the scorecard (plain names, verdict vs best simple guess, 20-row minimum); score.js writes `made` time. Files touched: browser-calibration/*, logger/score.js, index.html, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 14:46 — CLOSING NOW RULE: Joey's "Closing Now" = push everything, update handoff, move chat-only reminders into scheduled tasks, give the next-chat prompt (CLAUDE.md, handoff, TAKEOVER). Monday coin check moved from an in-chat reminder to standalone task trig_01Bx3XiEFo7MYC6LUbYjSgWa. Files touched: CLAUDE.md, TAKEOVER.md, handoff.md.
 - [Claude web session, account B] 2026-12-12 14:42 — ACCOUNT TAGS AT IMPORT: browser-calibration/accounts.json (a until 2026-12-12 19:27 UTC, then b; both Pro); import.js adds acct=/plan= to new rows unless the box set acct=. Monday 16:15 ET coin check rescheduled (linking Joey's computer cancelled the first). Files touched: browser-calibration/accounts.json, logger/import.js, TAKEOVER.md, handoff.md.
 - [Claude web session, account B] 2026-12-12 14:45 — LOGGER v0.5.2, LIVE ESTIMATE FIX: the live estimate now reads the reply's stream as it arrives (wraps page fetch, reads a clone of the completion response for tool_use blocks; @grant unsafeWindow) plus the page's tool rows, polled every 2 s; tags livesrc=stream|page|data. Mock claude.ai test (local server streaming SSE): tool call seen at 4 s of a 15 s reply, row livesrc=stream. Docs updated. Files touched: logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md.

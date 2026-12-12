@@ -71,7 +71,7 @@ for (const r of use) {
 const cols = Object.keys(out[0]);
 fs.writeFileSync(path.join(DIR, 'logger-scored.csv'), [cols.join(','), ...out.map(o => cols.map(c => o[c]).join(','))].join('\n') + '\n');
 const prevOld = fs.existsSync(path.join(DIR, 'logger-fit.json')) ? JSON.parse(fs.readFileSync(path.join(DIR, 'logger-fit.json'), 'utf8')).old : null;
-fs.writeFileSync(path.join(DIR, 'logger-fit.json'), JSON.stringify({ rows: use.length, tol: TOL, fit: full,
+fs.writeFileSync(path.join(DIR, 'logger-fit.json'), JSON.stringify({ made: new Date().toISOString(), rows: use.length, tol: TOL, fit: full,
   old: prevOld || { followup: OLD.followup, short: OLD.short, read: OLD.read, artifact: OLD.artifact } }, null, 1) + '\n');
 const pc = k => Math.round(out.filter(o => o[k]).length / out.length * 100);
 const mae = k => (out.reduce((s, o) => s + Math.abs(o.actual - o[k]), 0) / out.length).toFixed(2);
@@ -135,5 +135,5 @@ for (const k of [...new Set(out.map(o => o.kind))]) { const s = out.filter(o => 
   for (const c of card) console.log(`  ${c.model.padEnd(23)} ${String(c.n).padStart(3)}  ${String(c.in_range_pct).padStart(6)}%  ${c.avg_width.toFixed(2).padStart(5)}  ${c.interval_score.toFixed(2).padStart(8)}  ${c.avg_miss.toFixed(2).padStart(5)}  ${String(c.usage_above_range_pct).padStart(10)}%  ${c.heavy_in_range.padStart(10)}`);
   for (const c of card.filter(c => !c.model.startsWith('baseline')))
     console.log(`  ${c.model}: ${c.n < 20 ? `too few rows to judge (${c.n} of 20)` : `${c.interval_score < best.interval_score ? 'BEATS' : 'does not beat'} the best baseline (${best.model}, ${best.interval_score})`}`);
-  fs.writeFileSync(path.join(DIR, 'scorecard.json'), JSON.stringify({ rows: use.length, alpha: ALPHA, tol: TOL, best_baseline: best.model, card }, null, 1) + '\n');
+  fs.writeFileSync(path.join(DIR, 'scorecard.json'), JSON.stringify({ made: new Date().toISOString(), rows: use.length, alpha: ALPHA, tol: TOL, best_baseline: best.model, card }, null, 1) + '\n');
 }
