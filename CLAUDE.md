@@ -9,14 +9,15 @@ If the request is `Recall Duet Script Logger Install` (any Claude session, anyon
 If the request is `Recall Duet Coin Test`, follow `coin/TEST.md` only: skip the start-of-session steps below. Pushes for it are pre-approved.
 
 ## At the start of a session
+0. **New account or first time here?** Read `TAKEOVER.md` once: what Duet is, how Joey works, what's in flight.
 1. Read `handoff.md` (one page: STANDING RULES + CURRENT STATE + NEXT). Open `handoff-archive.md` only for a specific past detail. Then `meter/README.md` (method v3).
-2. Make sure the dashboard is running: `GET http://127.0.0.1:3457/api/data`. If it isn't, start it detached so it outlives the session:
+2. *(Claude Code on Joey's PC only; skip from claude.ai or a cloud session.)* Make sure the dashboard is running: `GET http://127.0.0.1:3457/api/data`. If it isn't, start it detached so it outlives the session:
    `Start-Process node -ArgumentList "$env:USERPROFILE\duet-meter\server.js" -WindowStyle Hidden`
    The live copy runs from `%USERPROFILE%\duet-meter` (it has the `data/` logs). `meter/` in this repo is the published copy of the code.
-3. git/gh may be missing from the shell PATH. If so, prepend `C:\Program Files\Git\cmd;C:\Program Files\GitHub CLI`.
+3. *(Joey's PC only.)* git/gh may be missing from the shell PATH. If so, prepend `C:\Program Files\Git\cmd;C:\Program Files\GitHub CLI`.
 
 ## Rules
-- **Predict before any non-trivial task.** Estimate the steps (API calls) from your plan, then call
+- **Predict before any non-trivial task** *(Claude Code on Joey's PC, where the dashboard runs; elsewhere give a rough estimate in words)*. Estimate the steps (API calls) from your plan, then call
   `GET http://127.0.0.1:3457/api/predict?cat=<shell|edit|chat|web|agent|look>&steps=<n>&label=<short task>`
   and quote the % and time with their ranges. Each call is logged and later scored against what the turn really used.
   Also add `&prompt=<the user's request, URL-encoded>`. The response then includes `fromPrompt`, a second estimate guessed from similar past prompts. It's logged separately so the two can be compared.

@@ -1,5 +1,5 @@
 # Duet usage meter — handoff (one page)
-Updated 2026-12-12 14:10 ET. Keep this file to about one page: every session reads it first. Full history, old
+Updated 2026-12-12 14:40 ET. **New account taking over? Read TAKEOVER.md first.** Keep this file to about one page: every session reads it first. Full history, old
 rules and every past measurement are in `handoff-archive.md`; open it only for a specific detail.
 
 ## STANDING RULES
@@ -51,14 +51,21 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
 - **Sister repo** Duet-ETA (reply time): eta-tracker.user.js, not yet run on claude.ai.
 - **Site**: https://mickyy212.github.io/Duet- (index.html; coin tab #coin). Scorecard not shown on it yet.
 
+- **Account handover (14:40)**: a new Claude account takes over while the old one's weekly usage resets. The
+  Monday coin task (trig_01MkE6Kz8GkjXJd21EAUigpW, Mon 14:23 ET) still lives on the OLD account: check Monday that
+  coin/coin.csv got a row; if not, run `Recall Duet Coin Test`. If the logger's Chrome account changes, tag rows
+  (`acct=…;plan=…`) before mixing data (TAKEOVER.md §4–5).
+
 ## NEXT
-1. Joey: let Tampermonkey update the logger (box shows the new version), use Claude normally, export.
+1. Joey: let Tampermonkey update the logger (box shows v0.5.1), use Claude normally, export. Tag the account if it changed.
 2. Import; run tokens.js: does wtok_k track cost (Maude's proxy got 0.95)? Check tool-heavy rows.
 3. Score the live estimate (`LIVE (during reply)`) once 20+ rows have it; check it on real tool turns.
-4. Show the scorecard on the site.
+4. Show the scorecard on the site (Accuracy tab), trusted rows only.
+5. Freeze the logger for a ~2-week data window (Maude fix 3); tag Duet-building chats `meta=1`.
 
 ## CHANGELOG
 Newest first. Keep the last ~10 lines here; move older ones to the top of the CHANGELOG in handoff-archive.md.
+- [Claude web session] 2026-12-12 14:40 — ACCOUNT HANDOVER: TAKEOVER.md (full brief for a new account: links, how Joey works, account-change caveat, Monday coin task check, state, files, per-export steps, next steps); CLAUDE.md step 0 + PC-only steps marked; README refreshed; coin scheduled task prompt now says CURRENT STATE. Files touched: TAKEOVER.md, CLAUDE.md, README.md, handoff.md.
 - [Claude web session] 2026-12-12 14:35 — SITE BLANK FIX: browsers paired the new index.html with a cached old usage-model.js (no trusted()), so the measurements failed to draw. Script tag now versioned (?v=), page falls back if the model is old; CLAUDE.md rule to bump ?v=. Files touched: index.html, CLAUDE.md, handoff.md.
 - [Claude web session] 2026-12-12 14:30 — SITE: headline accuracy now tests each prompt against other chats only (as score.js), so it can't learn from the same conversation; gauge 68% → 50% on the 22 trusted prompts (starting estimates alone: 27%). Files touched: index.html, handoff.md.
 - [Claude web session] 2026-12-12 14:25 — TRUSTED DATA ONLY (Joey: show only data we're confident of; don't change logged data): UsageModel.trusted/whyNot (v0.1.2+, src=api, other_usage=0, no part=1, plus usable); site, box learning (logger v0.5.1) and score.js use it; site says what was left out and why, links the raw data. logger.csv untouched. Now 22 of 73 rows from 4 chats; NEW 64% in range (chat-held-out), median baseline still better (3.16 vs 4.87). Files touched: logger/usage-model.js, logger/duet-logger.user.js, logger/score.js, index.html, browser-calibration/logger-scored.csv, logger-fit.json, scorecard.json, handoff.md.
