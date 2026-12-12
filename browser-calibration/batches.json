@@ -1056,11 +1056,11 @@
   }
  },
  {
-  "commit": null,
-  "time": "2026-12-12T19:29:15.787Z",
-  "label": "uncommitted rows",
+  "commit": "776da19",
+  "time": "2026-12-12T14:29:37-05:00",
+  "label": "Import export 2026-12-12 14:28: +45 turns, +54 weekly ticks; scores; handoff (account B, live-estimate timing)",
   "milestone": null,
-  "first_label": "uncommitted rows",
+  "first_label": "Import export 2026-12-12 14:28: +45 turns, +54 weekly ticks; scores; handoff (account B, live-estimate timing)",
   "kind": "logger",
   "added": {
    "results": 0,
@@ -1086,6 +1086,40 @@
     "tracker": 6,
     "logger": 118,
     "weekly": 95
+   }
+  }
+ },
+ {
+  "commit": "d0e27db",
+  "time": "2026-12-12T14:45:56-05:00",
+  "label": "Export 14:45: +7 turn rows (125), +11 weekly ticks (106); rescored",
+  "milestone": null,
+  "first_label": "Export 14:45: +7 turn rows (125), +11 weekly ticks (106); rescored",
+  "kind": "logger",
+  "added": {
+   "results": 0,
+   "tracker": 0,
+   "logger": 7,
+   "weekly": 11
+  },
+  "after": {
+   "units": 45,
+   "in_range": 0.733,
+   "mae": 0.487,
+   "mae10": 0.89,
+   "tracker": 5,
+   "logger": 125,
+   "chats": 15,
+   "clean": 87,
+   "first_turn": 0.75,
+   "followup": 0.3,
+   "ticks": 106,
+   "five_per_w": 6.015,
+   "rows": {
+    "results": 113,
+    "tracker": 6,
+    "logger": 125,
+    "weekly": 106
    }
   }
  }
