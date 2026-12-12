@@ -21,7 +21,8 @@ Continue? yes / no
 - v2 (15:55–16:30) put `~N coins (x%)` on every reply; dropped because the box already shows it.
 - **Long tasks get an ETA the same way** (Joey, 2026-12-12 16:32): only when Claude expects the work to take **5 minutes
   or more**, add a line `ETA ~N min (range a–b min)` and stop for `Continue? yes / no`. Under 5 minutes: nothing about
-  time. Write it exactly as `ETA ~N min`: the logger reads that from the reply into `eta_stated_s`, so Claude's own ETAs
+  time. **30 minutes or more** (estimate or range top, Joey 16:32) → also a plain warning line before the question,
+  `⚠ Long task: about N min, consider splitting it`, the time twin of the 10% usage warning. Write it exactly as `ETA ~N min`: the logger reads that from the reply into `eta_stated_s`, so Claude's own ETAs
   get scored (eta/score.js, "Claude's own stated ETA"). Base it on planned tool steps (eta/eta-model.js STEP_PRIORS:
   8+ steps typically ~1.5 min, 80th pct ~4.3 min; add ~30–60 s per extra long step such as a build, render or push).
   Both big lines together look like:

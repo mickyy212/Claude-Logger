@@ -25,7 +25,7 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
 - **Claude Coin is the main feature** (Joey, 2026-12-12 15:53). `Claude Coin enable` → **v3 (Joey 16:30): no coin line in
   chat for normal replies** (the Usage box shows coins + a gold 5-hour bar); only big tasks (5%+ of the 5-hour limit ≈ 8.4
   coins, or range top over 10% of 5h) get the full estimate + typed `Continue? yes / no`. Exports every 2–3 days.
-  **ETA likewise (Joey 16:32):** only when a task is expected to take 5+ min, add `ETA ~N min (range a–b min)` + typed yes/no.
+  **ETA likewise (Joey 16:32):** only when a task is expected to take 5+ min, add `ETA ~N min (range a–b min)` + typed yes/no; 30+ min → also a `⚠ Long task` warning line.
   `Claude Coin disable` stops it. See coin/COIN-MODE.md.
 - **Per export**: `node logger/import.js <csv>` → `node logger/score.js` → `node logger/tokens.js` → `node eta/score.js` → commit →
   `node browser-calibration/batches.js` → commit batches.json → push both branches.
