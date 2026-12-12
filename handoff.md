@@ -71,6 +71,13 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
   from v0.5.0/0.5.1 are end-of-reply only: grade them apart (score.js doesn't yet). Built-in browser can't run JS on
   claude.ai, so the real stream format is unverified.
 
+- **Export 15:15 (first v0.5.4 rows, 4: chat 1gmu3k):** hook=ok on all 4 (rewrap=2 fixed hook=lost). The
+  reply goes through a **POST to `claudeai_rpc`**, which the hook now sees: content type `sse` on 2 rows
+  (sse_ev=0 and 1, sse_tool=0) and `bin` on the others, including the web tool turn (live came from data at 13 of
+  14 s). The resource list (res1..4) never names a completion URL. dom shows a `turnstatus` testid on tool turns.
+  Light turns stayed light (2/2). So the stream is reached but not parsed: probably binary (Connect/protobuf-style
+  frames) or a different event format. tokens.js: **12 usable rows, r=0.82**, 19.3% per 1M weighted tokens ±16%.
+  Scorecard 61 trusted: median 6.08 still best, NEW 6.50, LIVE during reply 2.71 on 10 rows (needs 20).
 - **Export 14:57 (first v0.5.3 rows, 3):** light turns now stay light (the false tool call is fixed), but
   **hook=lost on all 3** and no reply request seen, only telemetry (event_logging, rum): another script replaces
   window.fetch and the reply goes through a fetch that bypasses the hook. Web search turn: livesrc=data at 14/17 s
@@ -94,10 +101,11 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
   NEW 7.13); LIVE (during reply) 4 rows, 2.18 but too few. **Scorecard now on the site** (Accuracy tab).
 
 ## NEXT
-1. **v0.5.4 is live in Joey's Tampermonkey (15:09).** Joey: send one light prompt and one tool prompt, export. Read the tags (see
-   v0.5.4 above). If livesrc=stream with live_s well under secs, the live estimate works.
-2. If res1 names the reply but no net/sse: it's sent from a Worker/other frame; target it (wk=, dom=) in v0.5.5, or
-   switch the live estimate to the page's tool rows using the real testid from dom=.
+1. **Logger v0.5.5 (recommended):** read `claudeai_rpc` responses: log content type + first bytes' shape (no text),
+   try Connect-style frames (1 flag byte + 4-byte length) and scan each decoded payload for `tool_use`; also use the
+   `turnstatus` testid as the page fallback. Mock-test with an `sse` and a `bin` claudeai_rpc reply, then Joey
+   sends one light + one tool prompt and exports.
+2. If the rpc body can't be read: make the page's `turnstatus` element the live source.
 3. Find why tool turns show tiny tok_new_k (conversation JSON with render_all_tools=true) and fix turnTokens.
 4. Score the live estimate once 20+ trusted rows have it (v0.5.3+ rows only; older live rows are end-of-reply or
    page-only).
@@ -105,6 +113,7 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
 
 ## CHANGELOG
 Newest first. Keep the last ~10 lines here; move older ones to the top of the CHANGELOG in handoff-archive.md.
+- [Claude web session, account B] 2026-12-12 15:18 — EXPORT 15:15: +6 turn rows (136), +4 weekly ticks (114). First v0.5.4 rows: hook=ok, reply seen as a POST to claudeai_rpc (sse or bin) but no tool found in it; live still from data at end. tokens.js r=0.82 on 12 rows. Scorecard 61 trusted, median still best. Files touched: browser-calibration/*, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:14 — SHORT START REPLIES RULE: Joey wants the first reply of a new chat kept short. Added to STANDING RULES and CLAUDE.md. Files touched: CLAUDE.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:20 — EXPORT 14:57 + LOGGER v0.5.4: +5 turn rows (130), +4 weekly ticks (110). First v0.5.3 rows: false tool call fixed, but hook=lost on all and no reply request seen (only telemetry). v0.5.4: iframe fetch wrapped, window.fetch re-wrapped, res1..4 from PerformanceObserver, wk=/sw=/dom= tags; mock page (iframe fetch + telemetry swap) reproduces the real v0.5.3 result and v0.5.4 catches the stream at 4 s. Files touched: browser-calibration/*, logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 15:05 — LOGGER v0.5.3, LIVE ESTIMATE SOURCE FIX: network hook moved to document-start; wraps fetch + XMLHttpRequest, notes EventSource/WebSocket; reads any same-origin event-stream; page fallback ignores tooltips and text lines, needs two polls; diagnostic tags hook=, net1..4=, sse_ev/tool/types/blk (no text; import.js accepts them). Mock page (keeps its own fetch): v0.5.2 reproduced both real faults (no stream; light turn called tool at 2 s); v0.5.3 saw the tool from the stream at 4 s of 16 s and kept the light turn light. Files touched: logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
@@ -114,4 +123,3 @@ Newest first. Keep the last ~10 lines here; move older ones to the top of the CH
 - [Claude web session, account B] 2026-12-12 14:45 — LOGGER v0.5.2, LIVE ESTIMATE FIX: the live estimate now reads the reply's stream as it arrives (wraps page fetch, reads a clone of the completion response for tool_use blocks; @grant unsafeWindow) plus the page's tool rows, polled every 2 s; tags livesrc=stream|page|data. Mock claude.ai test (local server streaming SSE): tool call seen at 4 s of a 15 s reply, row livesrc=stream. Docs updated. Files touched: logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md.
 - [Claude web session, account B] 2026-12-12 14:35 — EXPORT: +45 turn rows (118), +54 weekly ticks (95). score.js: 52 trusted; NEW 73% in range, int. score 7.46 vs median 6.83 (still no model beats the median); LIVE (during reply) 3 rows. tokens.js: 6 rows with tokens, too few for the fit; by hand 5 tool turns r=0.98. Found: live estimate fires only at reply end; logger Chrome switched to account B at 14:27. Files touched: browser-calibration/logger.csv, logger-weekly.csv, logger-scored.csv, logger-fit.json, scorecard.json, batches.json, handoff.md, handoff-archive.md.
 - [Claude web session] 2026-12-12 14:40 — ACCOUNT HANDOVER: TAKEOVER.md (full brief for a new account: links, how Joey works, account-change caveat, Monday coin task check, state, files, per-export steps, next steps); CLAUDE.md step 0 + PC-only steps marked; README refreshed; coin scheduled task prompt now says CURRENT STATE. Files touched: TAKEOVER.md, CLAUDE.md, README.md, handoff.md.
-- [Claude web session] 2026-12-12 14:35 — SITE BLANK FIX: browsers paired the new index.html with a cached old usage-model.js (no trusted()), so the measurements failed to draw. Script tag now versioned (?v=), page falls back if the model is old; CLAUDE.md rule to bump ?v=. Files touched: index.html, CLAUDE.md, handoff.md.
