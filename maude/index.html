@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duet usage review</title>
+<meta name="claude:search" content="An illustrated critical review of the Duet Usage project, which tries to predict how much of a Claude usage limit each prompt will cost. Shows what it is solving, how its method works, what works, what may not, and a plan to fix the experiment, with charts, bars and step cards. Like an infographic or one-page visual audit.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--mute:light-dark(#55606b,#a3adb7);--line:light-dark(#e3e7eb,#27303a);--gold:#ffd84a;--gold2:#e8b10e;--slate:light-dark(#f3f5f7,#182029);--up:#d6452f;--upbg:light-dark(#fbe3dd,#3a1d17);--grey:light-dark(#c3cad1,#4a5561)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.05;margin:0}h2{font-size:clamp(26px,4vw,38px);margin-bottom:10px;max-width:24ch}h3{font-size:18px;line-height:1.2}
+p{margin:0}.w{max-width:1140px;margin:auto;padding:0 20px}.mute{color:var(--mute)}.lead{color:var(--mute);max-width:68ch}
+section{padding:56px 0;border-top:1px solid var(--line)}.small{font-size:14px}
+.gold{background:var(--gold);color:#101418}.bad{background:var(--upbg)}
+a{color:inherit}html{scroll-padding-top:72px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.nav{display:flex;gap:6px;overflow-x:auto;padding:12px 20px;border-bottom:1px solid var(--line);font-size:14px;font-weight:600}
+.nav a{flex:none;text-decoration:none;padding:6px 12px;border-radius:99px;background:var(--slate)}
+.nav a:hover,.nav a:focus-visible{background:var(--gold);color:#101418}
+@media(min-width:900px){.nav{position:sticky;top:0;background:var(--bg);z-index:5}}
+</style>
+<nav class="nav" aria-label="Sections"><a href="#goal">The goal</a><a href="#method">Method</a><a href="#works">What works</a><a href="#risks">What may not work</a><a href="#coin">The coin</a><a href="#fix">How to fix it</a><a href="#plan">4-week plan</a></nav>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:40px;align-items:center;padding:48px 20px 56px}
+.hero h1{font-size:clamp(34px,5.2vw,52px)}
+.big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:24px}
+.big div{border-radius:12px;padding:14px 16px}
+.big b{display:block;font-size:30px;line-height:1.1}.big span{font-size:14px;display:block}
+.eqn{background:var(--slate);border-radius:20px;padding:28px 22px;display:flex;flex-direction:column;align-items:center;gap:18px}
+.eqrow{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-weight:800;font-size:22px}
+.tok{display:grid;place-content:center;text-align:center;border-radius:16px;padding:12px 12px;background:var(--bg);border:1px solid var(--line);min-width:96px}
+.tok small{display:block;font-size:13px;font-weight:600;color:var(--mute)}
+.coinq{width:116px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,var(--gold) 45%,var(--gold2));box-shadow:inset 0 0 0 9px #f5c51f,inset 0 0 0 12px #c99300,0 14px 30px rgba(201,147,0,.35);display:grid;place-content:center;text-align:center;color:#3a2a00}
+.coinq b{font-size:48px;line-height:1}.coinq span{font-size:13px;font-weight:700}
+.tag{font-size:14px;text-align:center;max-width:34ch}
+@media(max-width:820px){.hero{grid-template-columns:1fr}}
+</style>
+<header class="w hero">
+  <div>
+    <h1>Duet has found what drives usage cost, but can't yet prove it can predict it</h1>
+    <p class="lead" style="margin-top:14px">The number of steps in a reply decides almost all of its cost. That number is only known after the reply ends, and the current tests can't show whether Duet guesses it well.</p>
+    <div class="big">
+      <div class="gold"><b>0.96</b><span>link between steps and cost (1 = perfect)</span></div>
+      <div class="gold"><b>83%</b><span>of usage spent in 1 turn of every 3</span></div>
+      <div class="bad"><b>72%</b><span>"in range", but the range is 6× the typical cost</span></div>
+      <div class="bad"><b>1 day</b><span>all 73 logged turns, 9 logger versions</span></div>
+    </div>
+    <p class="mute small" style="margin-top:12px">Review of github.com/mickyy212/Duet- as of 12 Dec 2026 · figures worked out from its CSV files</p>
+  </div>
+  <div class="eqn" role="img" aria-label="Cost equals steps times chat size, and the steps are a question mark until the reply ends">
+    <div class="eqrow">
+      <div class="tok">Cost<small>% of 5-hour limit</small></div>=
+      <div class="coinq"><b>?</b><span>steps</span></div>×
+      <div class="tok">Chat size<small>known at send</small></div>
+    </div>
+    <p class="tag"><b>The gold coin is the problem.</b> Chat size is known before you send. The step count is only known afterwards, and it does almost all the work.</p>
+  </div>
+</header>
+
+<style>
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
+.c{background:var(--slate);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:8px}
+.c .n{width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-content:center;font-weight:800}
+.target{margin-top:18px;border-radius:14px;padding:18px 20px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline}
+.target b{font-size:26px}
+@media(max-width:760px){.three{grid-template-columns:1fr}}
+</style>
+<section id="goal"><div class="w">
+  <h2>What Duet is trying to solve</h2>
+  <p class="lead">Before Joey sends a prompt, tell him how much of his Claude limit it will use and how long it will take.</p>
+  <div class="three">
+    <div class="c"><div class="n">1</div><h3>Budgeting</h3><p>Will this job fit in what's left of my 5-hour window or my week?</p></div>
+    <div class="c"><div class="n">2</div><h3>Habits</h3><p>Which ways of working waste usage: long chats, many small turns, tool-heavy replies?</p></div>
+    <div class="c"><div class="n">3</div><h3>Value over time</h3><p>Does a Claude Pro week still buy the same amount of work? The weekly Claude Coin is for this.</p></div>
+  </div>
+  <div class="target gold"><b>Target: 8 in 10</b><span>everyday prompts within ±0.15 points or ±25% of the real cost, with a stated range that holds 8 in 10 times</span></div>
+</div></section>
+
+<style>
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:22px;position:relative}
+.st{background:var(--slate);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.st.hot{background:var(--gold);color:#101418}
+.st .n{width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-content:center;font-weight:800}
+.st.hot .n{background:#101418;color:var(--gold)}
+.st ul{margin:0;padding-left:18px;font-size:15px}
+.flag{font-size:13px;font-weight:800;background:#101418;color:var(--gold);border-radius:99px;padding:4px 10px;align-self:flex-start}
+.loop{margin-top:12px;border:2px dashed var(--line);border-radius:12px;padding:10px 14px;font-size:14px;color:var(--mute);text-align:center}
+@media(max-width:900px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.steps{grid-template-columns:1fr}}
+</style>
+<section id="method"><div class="w">
+  <h2>How it goes about it: a four-step loop</h2>
+  <p class="lead">Measure usage, fit a model, predict before each prompt, score the result, and refit.</p>
+  <div class="steps">
+    <div class="st"><div class="n">1</div><h3>Measure</h3><ul><li>Hand-run batches, such as 20 one-line answers</li><li>Tracker mode: Claude reads its own meter</li><li>A free browser script logs every turn</li></ul></div>
+    <div class="st"><div class="n">2</div><h3>Model</h3><ul><li>Cost = steps × chat size (Claude Code)</li><li>Reply "types" guessed from keywords</li><li>Average cost per type, refit after runs</li></ul></div>
+    <div class="st hot"><div class="n">3</div><h3>Predict</h3><ul><li>Estimate and range shown at send</li><li>Warning above 10% of the 5-hour limit</li></ul><span class="flag">Weak link: steps are guessed</span></div>
+    <div class="st"><div class="n">4</div><h3>Score</h3><ul><li>Leave-one-out refits</li><li>Live accuracy site on GitHub</li><li>Coin test every Monday</li></ul></div>
+  </div>
+  <div class="loop">↻ each scored turn goes back into step 2 as new data</div>
+</div></section>
+
+<style>
+.grid6{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
+.ok{border-radius:14px;padding:20px;background:var(--slate);display:flex;flex-direction:column;gap:8px;border-top:6px solid var(--gold)}
+.ok .ev{font-size:13px;color:var(--mute);margin-top:auto}
+@media(max-width:900px){.grid6{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.grid6{grid-template-columns:1fr}}
+</style>
+<section id="works"><div class="w">
+  <h2>What works, and should be kept</h2>
+  <p class="lead">Several of Duet's choices are sound. A better design builds on them.</p>
+  <div class="grid6">
+    <div class="ok"><h3>The cost model has the right shape</h3><p>Each step re-reads the whole chat, so cost ≈ steps × chat size. That matches how tokens are billed.</p><p class="ev">Claude Code meter: within ±11% when steps are known</p></div>
+    <div class="ok"><h3>Measuring became free</h3><p>The browser logger records every turn without Claude taking readings, which used to cost 0.1–0.2 points each.</p><p class="ev">logger/duet-logger.user.js</p></div>
+    <div class="ok"><h3>It distrusts its own perfect score</h3><p>The plan says the 87/87 backtest is meaningless, because the model was tuned on the rows it scored.</p><p class="ev">predictive-system-plan.md</p></div>
+    <div class="ok"><h3>Batching beats a coarse meter</h3><p>Doing an action 10–20 times and dividing gives a figure finer than the meter's 0.1 step.</p><p class="ev">Tests 12–16, calibration pieces, coin batch</p></div>
+    <div class="ok"><h3>Privacy is built in</h3><p>Prompt text stays in the browser, and the import refuses any free text before a push.</p><p class="ev">logger/import.js</p></div>
+    <div class="ok"><h3>The coin has a fixed recipe</h3><p>One exact prompt, a version label, error bars, and a baseline averaged over 4 weeks.</p><p class="ev">coin/TEST.md</p></div>
+  </div>
+</div></section>
+
+<style>
+.risk{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:32px;align-items:center;padding:28px 0;border-bottom:1px solid var(--line)}
+.risk:last-child{border-bottom:0}
+.risk .k{font-size:13px;font-weight:800;color:var(--up)}
+.risk h3{font-size:clamp(20px,2.6vw,26px);margin:6px 0 10px}
+.panel{background:var(--slate);border-radius:16px;padding:20px}
+svg text{font-family:Manrope,system-ui,sans-serif}
+#sc{width:100%;height:300px;display:block}
+.bars{display:flex;flex-direction:column;gap:14px}
+.brow{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;align-items:center;font-size:14px;font-weight:600}
+.stack{display:flex;height:44px;border-radius:8px;overflow:hidden}
+.stack div{display:flex;align-items:center;padding:0 10px;font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden}
+.lt{background:var(--grey)}.hv{background:var(--gold);color:#101418}
+.rg{display:flex;flex-direction:column;gap:16px;position:relative}
+.rrow{display:grid;grid-template-columns:150px minmax(0,1fr) 92px;gap:10px;align-items:center;font-size:14px;font-weight:600}
+.track{position:relative;height:22px}
+.track i{position:absolute;top:0;bottom:0;border-radius:99px;background:var(--grey)}
+.track i.me{background:var(--up)}
+.track .typ{position:absolute;top:-8px;bottom:-8px;border-left:2px dashed var(--ink)}
+.rrow b{font-size:18px}
+.axis{display:grid;grid-template-columns:150px minmax(0,1fr) 92px;gap:10px;font-size:12px;color:var(--mute)}
+.axis div{display:flex;justify-content:space-between}
+.ruler{position:relative;height:90px;margin-top:6px}
+.ruler .line{position:absolute;left:0;right:0;top:40px;border-top:2px solid var(--ink)}
+.ruler .tk{position:absolute;top:30px;height:20px;border-left:2px solid var(--ink)}
+.ruler .tk span{position:absolute;top:24px;left:-12px;font-size:13px;font-weight:700}
+.ruler .band{position:absolute;top:22px;height:36px;background:var(--gold);opacity:.85;border-radius:6px}
+.ruler .lab{position:absolute;top:0;font-size:13px;font-weight:800;transform:translateX(-50%);white-space:nowrap}
+.dots{display:grid;grid-template-columns:repeat(19,1fr);gap:5px}
+.dots i{aspect-ratio:1;border-radius:50%}
+.vkey{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:12px;font-size:12px;color:var(--mute)}
+.vkey span{display:inline-flex;align-items:center;gap:5px}.vkey i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.facts div{border-radius:10px;padding:10px 12px;background:var(--bg)}.facts b{display:block;font-size:22px}
+.facts span{font-size:13px}
+@media(max-width:820px){.risk{grid-template-columns:1fr;gap:16px}}
+@media(max-width:520px){.rrow,.axis{grid-template-columns:96px minmax(0,1fr) 70px}.brow{grid-template-columns:1fr;gap:4px}}
+</style>
+<section id="risks"><div class="w">
+  <h2>What might not work</h2>
+  <p class="lead">Five problems, each drawn from Duet's own data. Together they mean today's accuracy figures can't yet be trusted.</p>
+
+  <div class="risk">
+    <div><span class="k">Problem 1</span><h3>The cost is the step count, which isn't known in advance</h3><p>When the step count is known after the fact, a straight line gets within 0.13 points on average, against 0.30 for a fixed guess. Chat size, between 38k and 140k tokens, barely mattered by itself. So the real job is guessing steps from the prompt, and keyword types got that wrong by 2–5× when they misread a prompt.</p></div>
+    <div class="panel"><svg id="sc" role="img" aria-label="Scatter of 41 logged turns: cost rises in a straight line with the number of steps"></svg><p class="mute small">41 logged turns not cut short · each dot is one reply · dashed line = best fit</p></div>
+  </div>
+
+  <div class="risk">
+    <div><span class="k">Problem 2</span><h3>A few heavy turns hold most of the usage</h3><p>Turns with 5 or more steps are 1 in 3 but use 83% of the usage. The top 5 of 72 turns alone used 41%. Yet the 8-in-10 target counts every turn the same, so a model could pass it while missing every expensive job.</p></div>
+    <div class="panel bars">
+      <div class="brow"><span>Share of turns</span><div class="stack"><div class="lt" style="width:66%">1–4 steps 66%</div><div class="hv" style="width:34%">5+ steps 34%</div></div></div>
+      <div class="brow"><span>Share of usage</span><div class="stack"><div class="lt" style="width:17%">17%</div><div class="hv" style="width:83%">5+ steps 83%</div></div></div>
+      <p class="mute small">Heavy turns: repo work, builds, research. Light turns: plain answers or one quick tool call.</p>
+    </div>
+  </div>
+
+  <div class="risk">
+    <div><span class="k">Problem 3</span><h3>The score rewards a wider range, not a better guess</h3><p>The newest model hits 72%, but only because its range runs from 0 to 1.4 points, 6× the typical turn. A fixed "0 to 0.45" with no model scores 66%. A useful score has to charge for width.</p></div>
+    <div class="panel">
+      <div class="rg">
+        <div class="rrow"><span>Old predictor</span><div class="track"><i style="left:3.3%;width:13.3%"></i><span class="typ" style="left:13.3%"></span></div><b>49%</b></div>
+        <div class="rrow"><span>Fixed guess, no model</span><div class="track"><i style="left:0;width:30%"></i><span class="typ" style="left:13.3%"></span></div><b>66%</b></div>
+        <div class="rrow"><span>New refit</span><div class="track"><i class="me" style="left:0;width:93.3%"></i><span class="typ" style="left:13.3%"></span></div><b style="color:var(--up)">72%</b></div>
+        <div class="axis"><span></span><div><span>0</span><span>0.5</span><span>1.0</span><span>1.5</span></div><span>in range</span></div>
+      </div>
+      <p class="mute small" style="margin-top:12px">Stated follow-up range, % of the 5-hour limit · dashed line = typical turn, 0.2 · 53 scored turns</p>
+    </div>
+  </div>
+
+  <div class="risk">
+    <div><span class="k">Problem 4</span><h3>The meter is coarser than the target</h3><p>Usage reads in 0.1-point steps. The typical turn costs 0.2, so a ±25% target spans 0.15 to 0.25, which fits inside a single tick. Rounding alone can put one reading 50% off.</p></div>
+    <div class="panel">
+      <div class="ruler" id="ruler" role="img" aria-label="A ruler from 0 to 0.5 in 0.1 steps; the plus or minus 25 percent target band around 0.2 is narrower than one tick"></div>
+      <p class="mute small">Gold band = the ±25% target around a typical 0.2 turn</p>
+    </div>
+  </div>
+
+  <div class="risk">
+    <div><span class="k">Problem 5</span><h3>The data is too narrow, and the tools kept changing</h3><p>Every row comes from one person, one model and one day, mostly in chats about building Duet itself. Each logger fix changes what a row means, so rows from different versions don't compare cleanly. The weekly rate also rests on one 1 hour 40 minute stretch.</p></div>
+    <div class="panel">
+      <div class="dots" id="dots" role="img" aria-label="73 dots, one per logged turn, coloured by which of 9 logger versions recorded it"></div>
+      <div class="vkey" id="vkey"></div>
+      <div class="facts">
+        <div><b>73</b><span>turns, all on 12 Dec</span></div>
+        <div><b>38</b><span>patched or cut short</span></div>
+        <div><b>96 KB</b><span>handoff read every session</span></div>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.cw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start;margin-top:22px}
+.coins{display:flex;align-items:flex-end;gap:6px;height:190px;padding:14px;background:var(--slate);border-radius:16px}
+.coins div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%;font-size:11px;color:var(--mute)}
+.coins i{width:100%;border-radius:8px 8px 3px 3px;background:linear-gradient(var(--gold),var(--gold2))}
+.coins i.lo{background:var(--up)}
+.issues{display:flex;flex-direction:column;gap:10px}
+.issues div{border-radius:12px;padding:14px 16px;background:var(--slate)}
+.basket{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:26px}
+.bk{border-radius:14px;padding:18px;display:flex;gap:14px;align-items:center;background:var(--slate)}
+.mini{flex:none;width:58px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,var(--gold) 45%,var(--gold2));box-shadow:inset 0 0 0 5px #f5c51f,inset 0 0 0 7px #c99300;display:grid;place-content:center;font-weight:800;color:#3a2a00}
+.mini.new{background:var(--bg);box-shadow:inset 0 0 0 3px var(--gold2);color:var(--ink)}
+@media(max-width:820px){.cw,.basket{grid-template-columns:1fr}}
+</style>
+<section id="coin"><div class="w">
+  <h2>The Claude Coin: a good idea measured once</h2>
+  <p class="lead">First value: 1,021 coins per Pro week, ±7.8%. One coin = write the numbers 1 to 400 in words in a fresh Opus 5.5 chat. Fifteen identical coins should cost the same. Three didn't.</p>
+  <div class="cw">
+    <div>
+      <div class="coins" id="coins" role="img" aria-label="15 coin actions: 12 cost 0.6 to 0.7 points, 3 cost only 0.3"></div>
+      <p class="mute small" style="margin-top:8px">Cost of each coin action in run r20261212c, % of the 5-hour limit · red = the unexplained 0.3 readings</p>
+    </div>
+    <div class="issues">
+      <div><h3>Same action, different cost</h3><p>Three readings are less than half the rest. If some replies came out short, every coin value is off.</p></div>
+      <div><h3>One kind of work</h3><p>Mostly output in an empty chat. A limit change that hits tools or long chats wouldn't show.</p></div>
+      <div><h3>The product can move it</h3><p>Every chat starts with about 38k tokens of built-in instructions. If those grow, the coin costs more with no plan change.</p></div>
+      <div><h3>Small changes are invisible</h3><p>At ±7.8% a week, a change must exceed about 22% to be clearly real.</p></div>
+    </div>
+  </div>
+  <h3 style="margin-top:34px">Fix: a coin basket, like a price index</h3>
+  <div class="basket">
+    <div class="bk"><div class="mini">v1</div><p><b>Keep coin-v1.</b> Pure output in a fresh chat, so the history stays comparable.</p></div>
+    <div class="bk"><div class="mini new">T</div><p><b>Add a tool coin.</b> Read one fixed public file and summarise it.</p></div>
+    <div class="bk"><div class="mini new">L</div><p><b>Add a long-chat coin.</b> One fixed turn late in a 100k-token chat.</p></div>
+  </div>
+  <p class="mute small" style="margin-top:12px">Also: log each reply's length and drop outliers, run two batches a week and report the median, and record the starting chat size each week.</p>
+</div></section>
+
+<style>
+.fixes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:22px}
+.fx{display:grid;grid-template-columns:52px minmax(0,1fr);gap:14px;border-radius:14px;padding:18px;background:var(--slate)}
+.fx.top{background:var(--gold);color:#101418}
+.fx .n{width:52px;height:52px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-content:center;font-weight:800;font-size:20px}
+.fx.top .n{background:#101418;color:var(--gold)}
+.fx p{font-size:15px;margin-top:6px}
+.pill{display:inline-block;font-size:12px;font-weight:800;border-radius:99px;padding:2px 9px;margin-left:6px;background:var(--bg);color:var(--ink);vertical-align:middle}
+@media(max-width:760px){.fixes{grid-template-columns:1fr}}
+</style>
+<section id="fix"><div class="w">
+  <h2>How to substantially improve the design</h2>
+  <p class="lead">Eight changes, in order of payoff. The gold three are cheap and fix most of the measurement problems.</p>
+  <div class="fixes" id="fixes"></div>
+</div></section>
+
+<style>
+.road{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:22px}
+.ph{border-radius:14px;padding:18px;background:var(--slate);display:flex;flex-direction:column;gap:8px}
+.ph.hot{background:var(--gold);color:#101418}
+.ph .when{font-size:13px;font-weight:800;color:var(--mute)}.ph.hot .when{color:#5a4a00}
+.ph ul{margin:0;padding-left:18px;font-size:15px}
+.gate{margin-top:auto;display:flex;gap:8px;align-items:center;font-size:13px;font-weight:700;border-top:1px dashed var(--line);padding-top:10px}
+.gate i{flex:none;width:12px;height:12px;transform:rotate(45deg);background:var(--ink)}
+.score{display:flex;flex-direction:column;gap:12px;margin-top:30px}
+.srow{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:center;padding:12px 16px;border-radius:12px;background:var(--slate)}
+.srow .vals{display:flex;gap:8px;flex-wrap:wrap}
+.srow .vals span{border-radius:8px;padding:6px 10px;font-size:14px;font-weight:700}
+.end{margin-top:26px;border-radius:14px;padding:20px}
+@media(max-width:900px){.road{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.road,.srow{grid-template-columns:1fr}}
+</style>
+<section id="plan"><div class="w">
+  <h2>Four weeks to an honest answer</h2>
+  <p class="lead">Freeze the tools, collect everyday data, score it on chats the model hasn't seen, and ship only if it wins.</p>
+  <div class="road">
+    <div class="ph"><span class="when">Week 1</span><h3>Freeze</h3><ul><li>Lock logger and model</li><li>Add token-count cost</li><li>Tag meta vs everyday</li><li>Cut handoff to 1 page</li></ul><div class="gate"><i></i>Token cost tracks the meter on 10 turns</div></div>
+    <div class="ph"><span class="when">Weeks 2–3</span><h3>Collect</h3><ul><li>No code changes</li><li>Everyday prompts only</li><li>Mix of models and chats</li><li>Coin basket on Mondays</li></ul><div class="gate"><i></i>200+ everyday turns from 20+ chats</div></div>
+    <div class="ph hot"><span class="when">Week 4</span><h3>Score</h3><ul><li>Train on week 2</li><li>Test on week 3 chats</li><li>Steps first, then cost</li><li>Compare to baselines</li></ul><div class="gate"><i></i>Beats both baselines with a narrower range</div></div>
+    <div class="ph"><span class="when">Week 5 on</span><h3>Ship</h3><ul><li>Show the estimate at send</li><li>Refit weekly</li><li>Ship a new model only if it beats the old one</li></ul></div>
+  </div>
+
+  <h3 style="margin-top:36px">Scorecard to publish each week</h3>
+  <div class="score" id="score"></div>
+  <div class="end gold"><b>If nothing beats the baselines by week 4, that's still an answer.</b> A simple badge, "light turn ≈ 0.1" or "tool turn, likely 0.5–3", may give most of the value for far less upkeep.</div>
+  <p class="mute small" style="margin-top:22px">Sources in the Duet- repo: browser-calibration/logger.csv, logger-scored.csv, results.csv, coin/runs.csv, predictive-system-plan.md, meter/README.md, handoff.md. Correlations, fits and baselines were worked out for this review.</p>
+</div></section>
+
+<script>
+{
+const T=[[7,1.1],[1,.1],[1,.1],[1,.1],[2,.1],[6,1.2],[1,.2],[1,.1],[1,0],[7,.6],[35,6.1],[10,1.7],[1,.2],[1,.2],[1,.1],[1,.1],[1,.2],[20,3.3],[1,.1],[2,.3],[1,.2],[1,.1],[3,.4],[1,0],[1,0],[5,1.4],[1,.2],[1,.2],[1,.2],[2,.6],[7,1.1],[6,.6],[2,.4],[8,1.3],[8,1.4],[2,.3],[12,2.6],[7,1.5],[2,.3],[5,.8],[1,.4]];
+const n=T.length,mx=T.reduce((a,t)=>a+t[0],0)/n,my=T.reduce((a,t)=>a+t[1],0)/n;
+const b=T.reduce((a,t)=>a+(t[0]-mx)*(t[1]-my),0)/T.reduce((a,t)=>a+(t[0]-mx)**2,0),a0=my-b*mx;
+const sc=document.getElementById('sc');
+const draw=()=>{const W=sc.clientWidth||600,H=300,L=40,R=W-14,B=H-40,Tp=14;const X=v=>L+v/36*(R-L),Y=v=>B-v/6.5*(B-Tp);
+let s='';[0,2,4,6].forEach(v=>{s+=`<line x1="${L}" x2="${R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${v}</text>`});
+[0,10,20,30].forEach(v=>{s+=`<text x="${X(v)}" y="${B+18}" text-anchor="middle" font-size="12" fill="var(--mute)">${v}</text>`});
+s+=`<text x="${(L+R)/2}" y="${H-4}" text-anchor="middle" font-size="12" fill="var(--mute)">steps in the reply (known only after it ends)</text>`;
+s+=`<line x1="${X(1)}" y1="${Y(a0+b)}" x2="${X(35)}" y2="${Y(a0+35*b)}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+T.forEach(t=>{s+=`<circle cx="${X(t[0])}" cy="${Y(t[1])}" r="6" fill="var(--gold)" stroke="var(--gold2)" stroke-width="1.5"><title>${t[0]} steps: ${t[1]}% of 5h</title></circle>`});
+s+=`<text x="${X(35)-12}" y="${Y(6.1)+4}" text-anchor="end" font-size="13" font-weight="700" fill="var(--ink)">site redesign: 6.1 in 35 steps</text>`;
+s+=`<text x="${X(2)}" y="${Y(4.4)}" font-size="13" font-weight="700" fill="var(--ink)">20 of 41 turns: 1 step, ≈0.1</text><line x1="${X(2)}" y1="${Y(4.4)+6}" x2="${X(1)+4}" y2="${Y(.4)-6}" stroke="var(--mute)"/>`;
+s+=`<text x="${L}" y="${Tp-2}" font-size="12" fill="var(--mute)">% of 5h · each step adds ≈${b.toFixed(2)}</text>`;
+sc.setAttribute('viewBox',`0 0 ${W} ${H}`);sc.innerHTML=s};
+const ro=new ResizeObserver(draw);ro.observe(sc);draw();
+
+const ru=document.getElementById('ruler');const P=v=>v/.5*100;
+ru.innerHTML=`<div class="band" style="left:${P(.15)}%;width:${P(.1)}%"></div><div class="line"></div>`+[0,.1,.2,.3,.4,.5].map(v=>`<div class="tk" style="left:${P(v)}%"><span>${v}</span></div>`).join('')+`<div class="lab" style="left:${P(.2)}%">±25% target</div>`;
+
+const V=[['0.1.0',7],['0.1.1',12],['0.1.3',23],['0.1.5',6],['0.1.6',5],['0.1.7',8],['0.1.8',2],['0.1.9',4],['0.2.2',6]];
+const C=['#ffd84a','#e8b10e','#c99300','#f2a38f','#d6452f','#8fb3e8','#4a78c2','#9aa6b2','#55606b'];
+document.getElementById('dots').innerHTML=V.map((v,i)=>`<i style="background:${C[i]}" title="v${v[0]}"></i>`.repeat(v[1])).join('');
+document.getElementById('vkey').innerHTML=V.map((v,i)=>`<span><i style="background:${C[i]}"></i>v${v[0]} · ${v[1]}</span>`).join('');
+
+const K=[.7,.6,.7,.7,.3,.7,.6,.7,.3,.6,.7,.6,.7,.3,.7];
+document.getElementById('coins').innerHTML=K.map((k,i)=>`<div><i class="${k<.5?'lo':''}" style="height:${k/.8*100}%" title="Action ${i+1}: ${k}%"></i>${i+1}</div>`).join('');
+
+const F=[['Measure tokens, not percent','The logger already sees every tool call and reply. Count weighted tokens per turn (the proxy tracks cost at 0.95) and use the coarse meter only to set the rate.','cheap'],
+['Score against baselines, and charge for width','Always show "median every time" and "same as last turn" beside the model. Use a score that penalises wide ranges.','cheap'],
+['Freeze tools for each round of data','One logger version and one model per 2-week window. Tag rows meta or everyday; score everyday only.','cheap'],
+['Predict in two stages','Stage A: will this turn use tools, and how many steps? Stage B: the cost formula, already accurate once steps are known.','medium'],
+['Weight by usage, not by turn','Judge accuracy on usage points missed, so the heavy third counts for what it costs.','cheap'],
+['Hold out whole chats','Leave-one-out on single rows lets a model learn from the same chat. Train on earlier days, test on later chats.','cheap'],
+['Add signals that matter before sending','Repo, file or URL named; attachments; last turn used tools; minutes since last message; model and effort; nearest past prompts.','medium'],
+['Cut what Duet spends on itself','One-page state file instead of a 96 KB handoff, retire Tracker mode, cap measuring at a few points a week.','cheap']];
+document.getElementById('fixes').innerHTML=F.map((f,i)=>`<div class="fx${i<3?' top':''}"><div class="n">${i+1}</div><div><h3>${f[0]}<span class="pill">${f[2]}</span></h3><p>${f[1]}</p></div></div>`).join('');
+
+const S=[['Everyday turns within ±0.15 or ±25%, unseen chats','80%','not measured'],['Real cost inside the stated range','75–85%','72% (0–1.4 range)'],['Average range width, light turns','under 0.5','1.25 points'],['Usage points missed, share of total','under 30%','not measured'],['Beats both simple baselines','yes','not reported'],['Usage spent on measuring','under 3 a week','≈93 points so far']];
+document.getElementById('score').innerHTML=S.map(s=>`<div class="srow"><b>${s[0]}</b><div class="vals"><span class="gold">target ${s[1]}</span><span class="bad">today ${s[2]}</span></div></div>`).join('');
+}
+</script>
+</body>
+</html>
