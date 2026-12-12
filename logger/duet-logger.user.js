@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Duet usage logger
 // @namespace    duet
-// @version      0.5.5
+// @version      0.5.6
 // @updateURL    https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @downloadURL  https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @description  Logs the cost of every claude.ai prompt (5h and weekly usage before/after, chat size, pause, steps, reply size) and every weekly tick. No Claude steps, no usage.
@@ -69,15 +69,42 @@
   // distinct tool-use ids (toolu_/srvtoolu_, which appear in JSON and in protobuf alike), with the word tool_use
   // as a fallback. Tags (counts and shape only, no text): rpc=responses read, rpc_kb, rpc_fr=Connect-style frames
   // (1 flag byte + 4-byte length), rpc_f0=first byte, rpc_ids, rpc_kw, rpc_s=seconds to the first tool seen.
-  const rpc = { t0: 0, n: 0, bytes: 0, frames: 0, f0: '', ids: new Set(), kw: 0, firstTool: 0, cts: new Set() };
+  // v0.5.6: export 15:23 showed the rpc reply is text (first byte 'd', type bin, no frames) with no toolu_ ids and no
+  // tool_use word even on a web tool turn. So its format is learned: data:/event: lines and bare JSON lines are
+  // parsed, and the row gets the distinct event names (rpc_ev), JSON type values at any depth (rpc_types) and
+  // top-level keys (rpc_keys), fixed words only via word(), plus the shape of the first 12 chars (rpc_shape: letters
+  // a, digits 9). An event whose types mention tool and whose own type reads like a start counts as a tool call.
+  const rpc = { t0: 0, n: 0, bytes: 0, frames: 0, f0: '', ids: new Set(), kw: 0, firstTool: 0, cts: new Set(), evs: new Set(), types: new Set(), keys: new Set(), shape: '', lines: 0, json: 0, starts: 0 };
+  const shapeOf = x => x.slice(0, 12).replace(/[A-Za-z]/g, 'a').replace(/[0-9]/g, '9').replace(/\s/g, '_').replace(/[^a9_:{}\[\]",.-]/g, 'x');
+  const add12 = (set, w) => { if (w && set.size < 12) set.add(w); };
+  function rpcJson(o) {
+    rpc.json++;
+    if (o && typeof o === 'object' && !Array.isArray(o)) for (const k of Object.keys(o).slice(0, 20)) add12(rpc.keys, word(k));
+    const found = [];
+    const walk = (v, d) => {
+      if (!v || typeof v !== 'object' || d > 4) return;
+      if (typeof v.type === 'string') { const w = word(v.type); add12(rpc.types, w); found.push(w); }
+      for (const k in v) if (v[k] && typeof v[k] === 'object') walk(v[k], d + 1);
+    };
+    walk(o, 0);
+    const own = o && typeof o.type === 'string' ? word(o.type) : '';
+    if (found.some(w => /tool/.test(w) && !/result/.test(w)) && /start|begin|creat|add/.test(own)) { rpc.starts++; if (!rpc.firstTool) rpc.firstTool = Date.now(); }
+  }
+  function rpcLine(line) {
+    line = line.trim(); if (!line) return; rpc.lines++;
+    if (line.startsWith('event:')) { add12(rpc.evs, word(line.slice(6))); return; }
+    const body = line.startsWith('data:') ? line.slice(5).trim() : line;
+    if (body[0] !== '{' && body[0] !== '[') return;
+    try { rpcJson(JSON.parse(body)); } catch { }
+  }
   const allIds = new Set();  // every tool id seen on this page: a reloaded chat history repeats old ids, which don't count
   const ID_RE = /(?:srv)?toolu_[A-Za-z0-9]{8,}/g, KW_RE = /tool_use(?!_id)/g;
-  const rpcTools = () => rpc.ids.size;  // the word alone (rpc_kw) is only a diagnostic: history text can hold it too
+  const rpcTools = () => Math.max(rpc.ids.size, rpc.starts);  // the word alone (rpc_kw) is only a diagnostic: history text can hold it too
   async function readRpc(r, ct) {
     rpc.n++; rpc.cts.add(ct);
     try {
       const rd = r.body.getReader(), dec = new TextDecoder('utf-8', { fatal: false });
-      let tail = '', pend = new Uint8Array(0), framed = null;
+      let tail = '', pend = new Uint8Array(0), framed = null, lb = '';
       for (;;) {
         const { value, done } = await rd.read(); if (done) break;
         if (!value || !value.length) continue;
@@ -95,16 +122,20 @@
           }
           pend = framed === false ? new Uint8Array(0) : b.slice(i);
         }
-        const s = tail + dec.decode(value, { stream: true });
+        const txt = dec.decode(value, { stream: true }), s = tail + txt;
+        if (!rpc.shape) rpc.shape = shapeOf(txt);
         const before = rpcTools();
+        lb += txt; let nl; while ((nl = lb.indexOf('\n')) >= 0) { rpcLine(lb.slice(0, nl)); lb = lb.slice(nl + 1); }
+        if (lb.length > 2e6) lb = '';
         for (const m of s.match(ID_RE) || []) { if (!allIds.has(m)) rpc.ids.add(m); allIds.add(m); }
         for (const m of s.matchAll(KW_RE)) if (m.index + m[0].length > tail.length) rpc.kw++;
         if (!rpc.firstTool && rpcTools() > before) rpc.firstTool = Date.now();
         tail = s.slice(-40);
       }
+      if (lb.trim()) rpcLine(lb);
     } catch { }
   }
-  const startRpc = () => Object.assign(rpc, { t0: Date.now(), n: 0, bytes: 0, frames: 0, f0: '', ids: new Set(), kw: 0, firstTool: 0, cts: new Set() });
+  const startRpc = () => Object.assign(rpc, { t0: Date.now(), n: 0, bytes: 0, frames: 0, f0: '', ids: new Set(), kw: 0, firstTool: 0, cts: new Set(), evs: new Set(), types: new Set(), keys: new Set(), shape: '', lines: 0, json: 0, starts: 0 });
   // v0.5.4: export 14:57 (first v0.5.3 rows) showed hook=lost on every row and no reply request at all, only
   // telemetry (event_logging, rum): something replaces window.fetch after us and the reply goes another way.
   // So: (1) any window's fetch can be wrapped, and nested wrappers note a request once (depth guard);
@@ -224,12 +255,12 @@
 
   function rpcTags(t0, statusAt) {
     const t = [];
-    if (rpc.n) t.push(`rpc=${rpc.n}`, `rpc_ct=${[...rpc.cts].join('.')}`, `rpc_kb=${Math.round(rpc.bytes / 1024)}`, `rpc_fr=${rpc.frames}`, rpc.f0 ? `rpc_f0=${rpc.f0}` : '', `rpc_ids=${rpc.ids.size}`, `rpc_kw=${rpc.kw}`, rpc.firstTool ? `rpc_s=${Math.round((rpc.firstTool - t0) / 1000)}` : '');
+    if (rpc.n) t.push(`rpc=${rpc.n}`, `rpc_ct=${[...rpc.cts].join('.')}`, `rpc_kb=${Math.round(rpc.bytes / 1024)}`, `rpc_fr=${rpc.frames}`, rpc.f0 ? `rpc_f0=${rpc.f0}` : '', `rpc_ids=${rpc.ids.size}`, `rpc_kw=${rpc.kw}`, `rpc_ln=${rpc.lines}`, `rpc_js=${rpc.json}`, `rpc_st=${rpc.starts}`, rpc.shape ? `rpc_shape=${rpc.shape.replace(/[^\w.-]/g, m => ({ ':': 'c', '{': 'o', '}': 'O', '[': 'b', ']': 'B', '"': 'q', ',': 'm' })[m] || 'x')}` : '', rpc.evs.size ? `rpc_ev=${[...rpc.evs].join('.')}` : '', rpc.types.size ? `rpc_types=${[...rpc.types].join('.')}` : '', rpc.keys.size ? `rpc_keys=${[...rpc.keys].join('.')}` : '', rpc.firstTool ? `rpc_s=${Math.round((rpc.firstTool - t0) / 1000)}` : '');
     if (statusAt) t.push(`status_s=${Math.round((statusAt - t0) / 1000)}`);
     return t.filter(Boolean);
   }
   const main = () => {
-  const V = '0.5.5';
+  const V = '0.5.6';
   const START_CTX_K = 38;          // fixed start of a chat (system prompt + tools), see the plan
   const IDLE_POLL_MS = 60_000;     // idle reading, to spot usage from other devices
   const AFTER_WAITS = [3_000, 12_000];
@@ -361,13 +392,9 @@
   const TOOL_EL = '[data-testid*="tool" i]:not([data-testid*="tooltip" i])';
   // v0.5.3: for the live estimate, only tool-row elements and buttons whose label reads like a tool step count; the
   // plain-text line match (kept for steps_est) called a light 0.1% turn a tool turn at 2 s (export 14:45, 5p1s8a t5).
-  // v0.5.5: export 15:15 showed a turnstatus testid in the reply on tool turns and not on the light one. It counts
-  // as one tool call for the live estimate (the two-poll rule still applies); status_s= tags when it first showed.
-  const STATUS_EL = '[data-testid*="turnstatus" i], [data-testid*="turn-status" i], [data-testid*="turn_status" i]';
-  const hasStatus = at => { const el = lastReply(at); return !!(el && el.querySelector(STATUS_EL)); };
+  // (v0.5.5 counted a turnstatus element as a tool; v0.5.6 dropped it: export 15:23 showed it on a light turn too)
   function pageTools(at) {
     const el = lastReply(at); if (!el) return 1;
-    if (el.querySelector(STATUS_EL)) return Math.max(2, el.querySelectorAll(TOOL_EL).length + 1);
     const els = el.querySelectorAll(TOOL_EL).length;
     const btn = [...el.querySelectorAll('button, summary, [role="button"]')].filter(b => { const t = (b.innerText || '').trim().split('\n')[0]; return t.length < 120 && TOOL_LINE.test(t); }).length;
     return Math.max(els, btn) + 1;
@@ -684,7 +711,6 @@
         if (wantData && ls) lastData = ls;
         if (!busy) return;
         const kS = Math.max(stream.t0 >= t0 - 1000 ? stream.tools + 1 : 1, rpcTools() + 1);
-        if (!statusAt && replies().length > n0 && hasStatus(n0)) statusAt = Date.now();
         const kDnow = replies().length > n0 ? pageTools(n0) : 1, kD = Math.min(kDnow, prevKD); prevKD = kDnow;  // v0.5.3: page must agree twice
         const kA = ls ? ls.k : 1, k = Math.max(kS, kD, kA);
         if (!ls && k === 1 && !(stream.t0 >= t0 - 1000) && !rpc.n) return;  // nothing to go on yet
