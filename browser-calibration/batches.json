@@ -1292,5 +1292,39 @@
     "weekly": 122
    }
   }
+ },
+ {
+  "commit": "ec593c3",
+  "time": "2026-12-12T15:45:57-05:00",
+  "label": "Export 15:44: v0.5.8 rows, live estimate beats median on 22 rows",
+  "milestone": null,
+  "first_label": "Export 15:44: v0.5.8 rows, live estimate beats median on 22 rows",
+  "kind": "logger",
+  "added": {
+   "results": 0,
+   "tracker": 0,
+   "logger": 7,
+   "weekly": 8
+  },
+  "after": {
+   "units": 45,
+   "in_range": 0.733,
+   "mae": 0.487,
+   "mae10": 0.89,
+   "tracker": 5,
+   "logger": 154,
+   "chats": 17,
+   "clean": 114,
+   "first_turn": 0.75,
+   "followup": 0.3,
+   "ticks": 130,
+   "five_per_w": 6.042,
+   "rows": {
+    "results": 113,
+    "tracker": 6,
+    "logger": 154,
+    "weekly": 130
+   }
+  }
  }
 ]
