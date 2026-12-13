@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-13T18:43",
+ "updated": "2026-12-13T19:10",
  "rows_with_eta": 106,
  "trusted": 57,
  "chats": 14,
@@ -51,12 +51,20 @@
    "interval_score": 3.17
   },
   {
-   "name": "Claude's own stated ETA (range ×0.67–1.5)",
-   "n": 4,
+   "name": "Claude's own stated ETA vs the turn after yes (×0.67–1.5)",
+   "n": 5,
    "in_range": 0,
    "over": 0,
-   "median_factor": 61.25,
-   "interval_score": 16.72
+   "median_factor": 9.75,
+   "interval_score": 10.16
+  },
+  {
+   "name": "CANDIDATE: + go-ahead kind (not shipped)",
+   "n": 57,
+   "in_range": 0.53,
+   "over": 0.18,
+   "median_factor": 1.97,
+   "interval_score": 3.07
   }
  ]
 }
