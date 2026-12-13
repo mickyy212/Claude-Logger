@@ -1,50 +1,16 @@
 [
  {
-  "commit": "d299cb6",
-  "time": "2026-12-12T16:02:38-05:00",
-  "label": "Closing Now: other_usage fix first in NEXT",
+  "commit": "54d2cdc",
+  "time": "2026-12-12T23:34:19-05:00",
+  "label": "logger/README: import reminder thresholds match v0.6.0 (50, or 10+ and 2 days); close chat",
   "milestone": null,
-  "first_label": "Closing Now: other_usage fix first in NEXT",
+  "first_label": "logger/README: import reminder thresholds match v0.6.0 (50, or 10+ and 2 days); close chat",
   "kind": "logger",
   "added": {
    "results": 113,
    "tracker": 6,
-   "logger": 170,
-   "weekly": 142
-  },
-  "after": {
-   "units": 45,
-   "in_range": 0.733,
-   "mae": 0.487,
-   "mae10": 0.89,
-   "tracker": 5,
-   "logger": 170,
-   "chats": 17,
-   "clean": 114,
-   "first_turn": 0.75,
-   "followup": 0.3,
-   "ticks": 142,
-   "five_per_w": 6.028,
-   "rows": {
-    "results": 113,
-    "tracker": 6,
-    "logger": 170,
-    "weekly": 142
-   }
-  }
- },
- {
-  "commit": null,
-  "time": "2026-12-12T21:27:59.609Z",
-  "label": "uncommitted rows",
-  "milestone": null,
-  "first_label": "uncommitted rows",
-  "kind": "logger",
-  "added": {
-   "results": 0,
-   "tracker": 0,
-   "logger": 11,
-   "weekly": 12
+   "logger": 181,
+   "weekly": 154
   },
   "after": {
    "units": 45,
@@ -64,6 +30,40 @@
     "tracker": 6,
     "logger": 181,
     "weekly": 154
+   }
+  }
+ },
+ {
+  "commit": null,
+  "time": "2026-12-13T06:26:23.939Z",
+  "label": "uncommitted rows",
+  "milestone": null,
+  "first_label": "uncommitted rows",
+  "kind": "logger",
+  "added": {
+   "results": 0,
+   "tracker": 0,
+   "logger": 64,
+   "weekly": 56
+  },
+  "after": {
+   "units": 45,
+   "in_range": 0.733,
+   "mae": 0.487,
+   "mae10": 0.89,
+   "tracker": 5,
+   "logger": 245,
+   "chats": 28,
+   "clean": 182,
+   "first_turn": 1,
+   "followup": 0.4,
+   "ticks": 210,
+   "five_per_w": 6.063,
+   "rows": {
+    "results": 113,
+    "tracker": 6,
+    "logger": 245,
+    "weekly": 210
    }
   }
  }

@@ -1,38 +1,62 @@
 {
- "updated": "2026-12-12T21:27",
- "rows_with_eta": 2,
- "trusted": 0,
- "chats": 0,
+ "updated": "2026-12-13T06:26",
+ "rows_with_eta": 66,
+ "trusted": 44,
+ "chats": 12,
  "left_out": {
-  "cut": 1,
-  "hidden": 1,
+  "cut": 9,
+  "hidden": 13,
   "nostream": 1,
-  "cap": 0
+  "cap": 1
  },
  "models": [
   {
    "name": "ETA as shown at send (logged)",
-   "n": 0
+   "n": 44,
+   "in_range": 0.55,
+   "over": 0.18,
+   "median_factor": 2.21,
+   "interval_score": 4.02
   },
   {
    "name": "ETA re-run, other chats only",
-   "n": 0
+   "n": 44,
+   "in_range": 0.59,
+   "over": 0.14,
+   "median_factor": 2.06,
+   "interval_score": 3.71
   },
   {
    "name": "baseline: always the median (other chats)",
-   "n": 0
+   "n": 44,
+   "in_range": 0.57,
+   "over": 0.2,
+   "median_factor": 1.91,
+   "interval_score": 3.13
   },
   {
    "name": "baseline: priors only",
-   "n": 0
+   "n": 44,
+   "in_range": 0.52,
+   "over": 0.09,
+   "median_factor": 2.39,
+   "interval_score": 4.54
   },
   {
    "name": "live ETA at first tool call",
-   "n": 0
+   "n": 31,
+   "in_range": 0.39,
+   "over": 0.55,
+   "median_factor": 2.11,
+   "interval_score": 3.53
   },
   {
    "name": "Claude's own stated ETA (range ×0.67–1.5)",
-   "n": 0
+   "n": 4,
+   "in_range": 0,
+   "over": 0,
+   "median_factor": 61.25,
+   "interval_score": 16.72
   }
  ]
 }
