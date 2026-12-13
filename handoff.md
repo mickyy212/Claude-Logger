@@ -153,6 +153,7 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
   NEW 7.13); LIVE (during reply) 4 rows, 2.18 but too few. **Scorecard now on the site** (Accuracy tab).
 
 ## NEXT
+000a. **ETA fixes found (13 Dec export, not built; logger frozen):** (1) grade `eta_stated_s` against the NEXT turn (the work after typed yes), not the asking turn: eta/score.js change only; (2) add a go-ahead kind to eta-model.js (3 longest replies 5–10 min were short go-aheads priced 12–13 s); (3) refit film (540 s prior vs ~36 s) and build (64 vs 26 s) priors.
 0000. **Live-estimate fix, tested offline only (logger FROZEN on v0.8.0 until ~50 trusted v0.8.0 rows, Joey 13 Dec 13:49).** `node logger/live-replay.js` replays UsageModel.live variants on logged rows (leave-one-chat-out). Best = D: 10th–90th percentile on tool turns (was 20th–80th, too narrow for the 80% interval score) + own rows of the same kind group (heavy = build/motion/artifact/code/goahead). 92 rows: int.score 5.55 vs current 7.13 vs median 6.60 (BEATS). But split by day: 13 Dec 5.79 vs median 7.72 (wins), 12 Dec 5.01 vs median 4.02 (loses). Designed on this data → confirm on the next export's new rows before putting it in v0.9.0. Band-2 low 0.1 alone changed nothing.
 000. **Opus vs Sonnet: TO BE TESTED** (open question, Joey 16:35). Same tasks on both models, logger rows tagged by model
    (the `model` column already records it); compare cost per task kind and per tool step. No model-choice rule until then.
@@ -174,6 +175,7 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
 
 ## CHANGELOG
 Newest first. Keep the last ~10 lines here; move older ones to the top of the CHANGELOG in handoff-archive.md.
+- [Claude web session] 2026-12-13 14:12 — ETA TAB INSIGHTS: dated "Latest export: ETA insights" panel on the ETA tab (refresh by hand each export); 3 ETA fixes added to NEXT. Files touched: index.html, handoff.md.
 - [Claude web session] 2026-12-13 14:08 — FUTURE COINS (Joey OK 14:06): coin/future-coins.html explainer (hypothetical numbers: mint vs dynamic, task budget, per-model coins + exchange rates, overlap weeks on model replacement) linked from a "Future coins: other models" panel on the coin tab. Plan only: per-model coins / coin/models.csv not built yet. Files touched: coin/future-coins.html, index.html, handoff.md.
 - [Claude web session] 2026-12-13 14:05 — COIN MINT vs DYNAMIC (Joey 13:59): coin tab gets a "Mint coin vs Dynamic coin" panel (mint gold = mean of first 4 Mondays per plan+model+action, fixed; dynamic cyan = latest + 4-week rolling; verdict only past 2 × combined error). Rule written in coin/TEST.md. Logic tested in node on fake rows; page not opened in a browser. Files touched: index.html, coin/TEST.md, handoff.md.
 - [Claude web session] 2026-12-13 14:00 — LIVE REPLAY TOOL: logger/live-replay.js + browser-calibration/live-replay.json; variant D beats the median baseline overall (5.55 vs 6.60) but not on 12 Dec rows; no logger change (freeze). Files touched: logger/live-replay.js, browser-calibration/live-replay.json, handoff.md.
