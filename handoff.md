@@ -1,5 +1,5 @@
 # Duet usage meter — handoff (one page)
-Updated 2026-12-12 23:10 ET (account B). Chat closed 23:07 (Closing Now). **New account taking over? Read TAKEOVER.md first.** Keep this file to about one page: every session reads it first. Full history, old
+Updated 2026-12-12 23:18 ET (account B). Chat closed 23:17 (Closing Now). **New account taking over? Read TAKEOVER.md first.** Keep this file to about one page: every session reads it first. Full history, old
 rules and every past measurement are in `handoff-archive.md`; open it only for a specific detail.
 
 ## STANDING RULES
@@ -33,7 +33,8 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
   and (with Joey's OK) in StarSoverign2's coin mode paragraph on main/art/story-writer (AI_TOOLKIT/START_HERE.md) + handoff (handoff.md).
 
 ## CURRENT STATE
-- **At close 23:07:** logger **v0.7.3** on GitHub (gold 5-hour bar; v0.7.2 ETA cut fix). **v0.7.3 live in Joey's
+- **At close 23:17:** Joey's plan: gather normal data for a good while (no coin talk). Next = his export → scoring.
+  Previous close 23:07: logger **v0.7.3** on GitHub (gold 5-hour bar; v0.7.2 ETA cut fix). **v0.7.3 live in Joey's
   Tampermonkey 23:09 ET** (rows from then on are v0.7.3). Coin mode v3 = `enable coin mode`
   (silent unless 5%+ / 5+ min; warnings at 10% / 30 min). Star Sovereign now uses it, **on by default** there with the rough coin sizes copied in (all 4 branches, 23:16).
   No scheduled tasks or reminders were set in this chat. Next export: first real test of ETA (need ~20 clean timings).
@@ -169,6 +170,7 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
 
 ## CHANGELOG
 Newest first. Keep the last ~10 lines here; move older ones to the top of the CHANGELOG in handoff-archive.md.
+- [Claude web session, account B] 2026-12-12 23:18 — CHAT CLOSED (Closing Now): nothing lived only in the chat; no scheduled tasks set. Files touched: handoff.md.
 - [Claude web session, account B] 2026-12-12 23:17 — STAR SOVEREIGN COIN MODE ON BY DEFAULT (Joey 23:15): rough coin sizes + times copied into StarSoverign2 (main/art/story-writer START_HERE.md, handoff handoff.md + changelog); per-export rule now refreshes them when a size shifts 20%+. Joey agreed: freeze and gather normal data for a good while, no mention. Files touched: STAR-SOVEREIGN-REF.md, handoff.md.
 - [Claude web session, account B] 2026-12-12 23:09 — LOGGER v0.7.3 LIVE in Joey's Tampermonkey (confirmed by Joey). Coin mode enabled for this chat. Files touched: handoff.md.
 - [Claude web session, account B] 2026-12-12 23:10 — CHAT CLOSED (Closing Now): CURRENT STATE refreshed for the next chat; nothing lived only in the chat. Files touched: handoff.md, handoff-archive.md.
