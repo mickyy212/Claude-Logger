@@ -1,50 +1,16 @@
 [
  {
-  "commit": "54d2cdc",
-  "time": "2026-12-12T23:34:19-05:00",
-  "label": "logger/README: import reminder thresholds match v0.6.0 (50, or 10+ and 2 days); close chat",
+  "commit": "5803365",
+  "time": "2026-12-13T01:38:03-05:00",
+  "label": "Close chat: v0.8.0 live, link-only rule, handoff state",
   "milestone": null,
-  "first_label": "logger/README: import reminder thresholds match v0.6.0 (50, or 10+ and 2 days); close chat",
+  "first_label": "Close chat: v0.8.0 live, link-only rule, handoff state",
   "kind": "logger",
   "added": {
    "results": 113,
    "tracker": 6,
-   "logger": 181,
-   "weekly": 154
-  },
-  "after": {
-   "units": 45,
-   "in_range": 0.733,
-   "mae": 0.487,
-   "mae10": 0.89,
-   "tracker": 5,
-   "logger": 181,
-   "chats": 18,
-   "clean": 119,
-   "first_turn": 0.7,
-   "followup": 0.3,
-   "ticks": 154,
-   "five_per_w": 6.029,
-   "rows": {
-    "results": 113,
-    "tracker": 6,
-    "logger": 181,
-    "weekly": 154
-   }
-  }
- },
- {
-  "commit": null,
-  "time": "2026-12-13T06:26:23.939Z",
-  "label": "uncommitted rows",
-  "milestone": null,
-  "first_label": "uncommitted rows",
-  "kind": "logger",
-  "added": {
-   "results": 0,
-   "tracker": 0,
-   "logger": 64,
-   "weekly": 56
+   "logger": 245,
+   "weekly": 210
   },
   "after": {
    "units": 45,
@@ -64,6 +30,40 @@
     "tracker": 6,
     "logger": 245,
     "weekly": 210
+   }
+  }
+ },
+ {
+  "commit": null,
+  "time": "2026-12-13T18:44:07.686Z",
+  "label": "uncommitted rows",
+  "milestone": null,
+  "first_label": "uncommitted rows",
+  "kind": "logger",
+  "added": {
+   "results": 0,
+   "tracker": 0,
+   "logger": 40,
+   "weekly": 41
+  },
+  "after": {
+   "units": 45,
+   "in_range": 0.733,
+   "mae": 0.487,
+   "mae10": 0.89,
+   "tracker": 5,
+   "logger": 285,
+   "chats": 31,
+   "clean": 217,
+   "first_turn": 1,
+   "followup": 0.4,
+   "ticks": 251,
+   "five_per_w": 6.07,
+   "rows": {
+    "results": 113,
+    "tracker": 6,
+    "logger": 285,
+    "weekly": 251
    }
   }
  }

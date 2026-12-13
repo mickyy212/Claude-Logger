@@ -168,7 +168,17 @@ footer{margin-top:80px;padding-top:20px;border-top:1px solid var(--rule);font-si
 <div class="tab" id="t-findings"><section class="sec">
  <div class="eyebrow">What the measurements show</div>
  <h2>Things worth <em>knowing</em></h2>
- <p class="lede">Each card is worked out from the measured prompts every time this page loads, so the numbers move as new measurements come in.</p>
+ <div class="panel" style="margin-top:22px;border-color:var(--sig)"><div class="ph"><h3>Latest export: insights (13 Dec 2026, 13:41 ET)</h3><span class="small dim">285 prompts · 251 weekly ticks · 35 first rows from logger v0.8.0</span></div>
+  <div class="finds" style="margin-top:12px">
+   <article class="panel find"><div class="stat">5 of 6</div><h3>The new "go-ahead" estimate works</h3><p>Short replies like "yes" or "go" after a planned job are now priced from that job (logger v0.8.0). On the first 6 such replies, 5 landed in range. Before v0.8.0 they were priced as small follow-ups and mostly landed above it.</p></article>
+   <article class="panel find"><div class="stat">66%</div><h3>v0.8.0 rows in range</h3><p>23 of 35 new prompts landed inside the estimate shown at send; 7 of the 12 misses were above the range. Since 13 Dec it uses 43 points of the 5-hour limit, 41 of them in two game-dev chats.</p></article>
+   <article class="panel find"><div class="stat">5.6%</div><h3>Long jobs still break the range</h3><p>The costliest new turn was a 10-word follow-up that ran 30 tool steps for 17 minutes and cost 5.6% against a top of 1.8%. Step count decides cost and isn't known at send; the live estimate during the reply is what catches these.</p></article>
+   <article class="panel find"><div class="stat">69%</div><h3>Big turns hold most of the usage</h3><p>On 13 Dec, turns of 2%+ made up 69% of all 5-hour usage. Most turns are cheap: the median trusted reply after the first costs about 0.3%.</p></article>
+   <article class="panel find"><div class="stat">6.91 / 6.63</div><h3>Still no model beats "always the median"</h3><p>On 143 trusted prompts, per-kind estimates score 6.91 against the median baseline's 6.63 (lower is better). The gap is shrinking: it was 7.35 vs 6.70 at the last export.</p></article>
+   <article class="panel find"><div class="stat">r = 0.91</div><h3>Tokens track cost closely</h3><p>Over 94 clean turns, one weighted token count prices a turn at 22.4% of the 5-hour limit per million (±6%). Output tokens weigh about 7× new input. A weekly point equals about 6.0 points of the 5-hour limit.</p></article>
+  </div>
+  <p class="small dim" style="margin:10px 0 0">ETA: 57 clean timings; 54% in range, typical miss ×1.97, still behind the median baseline (3.62 vs 3.07). 20 of the 35 new rows had the tab hidden while the reply ran, so their times don't count. Written by hand after each export; the cards below update themselves.</p></div>
+ <p class="lede" style="margin-top:26px">Each card below is worked out from the measured prompts every time this page loads, so the numbers move as new measurements come in.</p>
  <div class="finds" id="finds"></div>
 </section></div>
 <div class="tab" id="t-eta"><section class="sec">
