@@ -64,9 +64,9 @@ The estimate at send only has the prompt's words, which can't tell a one-line an
 
 **v0.5.4 fix:** the first real v0.5.3 rows (export 12 Dec 14:57) said `hook=lost` and named no reply request, only telemetry (`event_logging`, `rum`): another script replaces `window.fetch` after the logger, and the reply is sent through a fetch that never passes the hook (a mock page that takes a clean fetch from an iframe reproduces exactly this). v0.5.4 wraps the fetch of any same-origin iframe (`how=ifr`), re-wraps `window.fetch` whenever it stops being ours (`rewrap=n`), notes each request once through nested wrappers, and adds `res1..res4` from the browser's own resource list (every `/api/` request this page made in the turn, whatever fetch it used, longest first, with seconds), `wk=` (Workers started), `sw=` (service worker in control) and `dom=` (data-testid names inside the reply, to learn how tool rows are marked). Path segments keep hyphenated words and `v1`-style versions; anything else with digits stays `X`. Mock: v0.5.3 showed hook=lost and saw only telemetry; v0.5.4 saw the reply through the iframe (`net1=ifr-POST-…completion-sse`) and the tool call from the stream at 4 s of 16 s.
 
-## Import reminder (v0.3.1)
+## Import reminder (v0.3.1; thresholds since v0.6.0)
 
-Imports are the only step that uses Claude usage, so the box asks for one only when it's worth it: an amber **Import due** line appears after 25 turns since the last **CSV** export, or after 5+ turns once a day has passed. Clicking **CSV** resets the count; **later** hides it for 6 hours. The header shows `N since export`.
+Imports are the only step that uses Claude usage, so the box asks for one only when it's worth it: an amber **Import due** line appears after 50 turns since the last **CSV** export, or after 10+ turns once 2 days have passed. Clicking **CSV** resets the count; **later** hides it for 6 hours. The header shows `N since export`.
 
 ## Weekly track (v0.1.3)
 
