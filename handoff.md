@@ -1,5 +1,5 @@
 # Duet usage meter — handoff (one page)
-Updated 2026-12-12 16:50 ET (account B). **New account taking over? Read TAKEOVER.md first.** Keep this file to about one page: every session reads it first. Full history, old
+Updated 2026-12-12 23:10 ET (account B). Chat closed 23:07 (Closing Now). **New account taking over? Read TAKEOVER.md first.** Keep this file to about one page: every session reads it first. Full history, old
 rules and every past measurement are in `handoff-archive.md`; open it only for a specific detail.
 
 ## STANDING RULES
@@ -31,6 +31,10 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
   `node browser-calibration/batches.js` → commit batches.json → push both branches.
 
 ## CURRENT STATE
+- **At close 23:07:** logger **v0.7.3** on GitHub (gold 5-hour bar; v0.7.2 ETA cut fix). Joey updated to v0.7.2 at 16:30;
+  v0.7.3 arrives by Tampermonkey's daily update (or click Update on the raw link). Coin mode v3 = `enable coin mode`
+  (silent unless 5%+ / 5+ min; warnings at 10% / 30 min). Star Sovereign now uses it (all 4 branches updated 16:50).
+  No scheduled tasks or reminders were set in this chat. Next export: first real test of ETA (need ~20 clean timings).
 - **Export 16:26 (first v0.7.1 rows, 2):** ETA columns arrive and import fine; weekly eta_* filled. Both rows untrusted for
   ETA: 'capital' reply flagged cut=1 though it had finished (next send landed in the after-wait) → **fixed in v0.7.2**
   (mock-tested); weather turn hidden=1;nostream=1 (tab hidden), live ETA fired at 9 s. v0.7.1 rows still other_usage=1:
@@ -67,7 +71,7 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
   tick-to-tick readings in the logger, long no-reset stretches, across days/models, ± on site.
 - **Logger open bugs**: files-only turns cut by a quick send (v0.1.7 bug, fix untested); a message sent mid-turn
   is folded into that turn on claude.ai, so the logger splits it into two rows (fix idea: merge).
-- **Sister repo** Duet-ETA (reply time): eta-tracker.user.js, not yet run on claude.ai.
+- **Duet-ETA** is merged into eta/ (logger v0.7.0+); the Duet-ETA repo itself is left as it was.
 - **Site**: https://mickyy212.github.io/Claude-Logger (index.html; coin tab #coin). Accuracy tab shows the scorecard (scorecard.json).
 
 - **Account handover (14:40)**: a new Claude account takes over while the old one's weekly usage resets. The
@@ -163,6 +167,7 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
 
 ## CHANGELOG
 Newest first. Keep the last ~10 lines here; move older ones to the top of the CHANGELOG in handoff-archive.md.
+- [Claude web session, account B] 2026-12-12 23:10 — CHAT CLOSED (Closing Now): CURRENT STATE refreshed for the next chat; nothing lived only in the chat. Files touched: handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 16:50 — COIN MODE AS LIGHT ADD-ON: `enable coin mode` = coins + ETA, zero tool calls at enable; STAR-SOVEREIGN-REF.md rewritten (ETA mode, Opus rating, Opus-vs-Sonnet retired); same rule copied into StarSoverign2 (main, art, story-writer AI_TOOLKIT + handoff branch). Opus vs Sonnet → NEXT 000, to be tested. Files touched: CLAUDE.md, coin/COIN-MODE.md, STAR-SOVEREIGN-REF.md, README.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 16:40 — LOGGER v0.7.3 + COIN MODE v3 (+ ETA line only for 5+ min tasks): gold 5-hour usage bar beside the coin headline (display only, red at 90%+); coin mode shows nothing in chat unless big (5%+ of 5h, or range top 10%+). Files touched: logger/duet-logger.user.js, logger/README.md, coin/COIN-MODE.md, CLAUDE.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 16:35 — EXPORT 16:26 + LOGGER v0.7.2: +11 turn rows (181), +12 weekly ticks (154), first ETA rows. v0.7.2: ETA no longer flags cut=1 when the next send lands after the reply stopped streaming. Files touched: browser-calibration/*, logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
@@ -172,4 +177,3 @@ Newest first. Keep the last ~10 lines here; move older ones to the top of the CH
 - [Claude web session, account B] 2026-12-12 16:04 — CLOSING NOW: next chat starts with the other_usage fix (NEXT 00), then re-enables Claude Coin. No chat-only reminders (Monday coin check trig_01Bx3XiEFo7MYC6LUbYjSgWa is standalone). Files touched: handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 16:03 — EXPORT 16:00: +12 turn rows (170), +5 weekly ticks (141). v0.6.2 live in Joey's box, UI confirmed OK by Joey. Mexico test: 0.2% real (0.3 coins) vs ~0.2 coins said. All rows from this chat still other_usage=1 (untrusted). Files touched: browser-calibration/*, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 16:02 — LOGGER v0.6.2: gold coin amount moved to the top line of the box (live > est > last). Display only. Files touched: logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
-- [Claude web session, account B] 2026-12-12 16:00 — LOGGER v0.6.1: coin amounts in the box are 15 px gold (est, live, last). Display only. Files touched: logger/duet-logger.user.js, logger/README.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
