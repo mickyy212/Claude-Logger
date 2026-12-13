@@ -11,6 +11,17 @@ If the request is `Recall Duet Coin Test`, follow `coin/TEST.md` only: skip the 
 ## Claude Coin mode
 If the user types `enable coin mode` or `Claude Coin enable` (after this repo is added or referenced; one switch covers coins AND ETA), follow `coin/COIN-MODE.md` (v3, Joey 2026-12-12 16:30): **no coin line in chat for normal replies** (the logger's Usage box already shows coins and the 5-hour bar); only for **big** tasks (estimate 5%+ of the 5-hour limit ≈ 8.4 coins, or range top over 10% of the 5-hour limit) reply with the full `Estimate N coins (x% of 5-hour limit)` line and `Continue? yes / no` as typed text (never a menu tool, which hides the cost from the logger), and do the task only after a typed yes. **Same for time** (Joey 16:32): when the task is expected to take **5+ minutes**, add `ETA ~N min (range a–b min)` (the logger records it as `eta_stated_s`) and ask `Continue? yes / no`; under 5 minutes say nothing about time; **30+ minutes** (estimate or range top) → also a plain warning line (`⚠ Long task: about N min`), like the 10% usage warning. `disable coin mode` / `Claude Coin disable` turns it off. Zero overhead: no tool call, no file read, no logging for it.
 
+## Lean mode (default, Joey 2026-12-13)
+Data (217 clean logger turns, 13 Dec): cost tracks **tool steps** (~0.17% of the 5-hour limit each), not chat length. Turns of 8+ steps were 23% of turns but 61% of usage; 16+ steps were 7% of turns and 35%. Context size barely matters below ~150k. So in every chat on this repo, by default:
+- **Read only what's named.** Start with `handoff.md` alone; open other files only when the task needs them, by exact path and line range where possible. Never `handoff-archive.md` unless a specific past detail is needed.
+- **No verification pass on low-risk changes** (docs, handoff, CSV notes): no re-reading or re-running after an edit. Keep the check for code, the logger, scoring scripts and the public site.
+- **Push once, at the end** of the task (or at "Closing Now"), not after each sub-task.
+- **Batch edits**: make several edits to one file in one pass; run independent reads/commands together.
+- **No browser** when the repo, a script or an API can do the step. Browser steps (screenshots, clicks) are the most step-hungry.
+- **No exploration**: no listing folders, `git log` surveys or repo-wide greps unless the task needs them; ask Joey one question instead of searching broadly.
+- **Short replies**: say what changed in a few lines; no recaps of steps.
+If a task will clearly need 16+ steps (~3%+ of the 5-hour limit), say so in one line before starting. `lean mode off` turns these defaults off for that chat.
+
 ## At the start of a session
 0. **New account or first time here?** Read `TAKEOVER.md` once: what Duet is, how Joey works, what's in flight.
 1. Read `handoff.md` (one page: STANDING RULES + CURRENT STATE + NEXT). Open `handoff-archive.md` only for a specific past detail. Then `meter/README.md` (method v3).

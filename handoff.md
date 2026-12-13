@@ -10,6 +10,8 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
 - **Push permission granted** (Joey, 2026-12-11 14:34): push without asking or showing the diff. Push to both
   `claude/project-thread-w7kn1k` and `main`, identical. The repo is public: never commit `data/`, `state/`,
   prompt text, usernames or emails.
+- **Lean mode is the default** (Joey, 2026-12-13 14:26): read only named files, push once at the end, no check-through on
+  low-risk edits, batch edits, no browser when a script/API works. Tool steps drive cost (~0.17% each); see CLAUDE.md "Lean mode".
 - **Warn and wait** before anything predicted to cost over 10% of the 5-hour limit.
 - **New chat** when a chat passes ~60 messages or a short reply costs 1%+. Before switching, update CURRENT
   STATE below, push, then tell Joey it's safe to /clear.
@@ -178,6 +180,7 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
 
 ## CHANGELOG
 Newest first. Keep the last ~10 lines here; move older ones to the top of the CHANGELOG in handoff-archive.md.
+- [Claude web session] 2026-12-13 14:28 — LEAN MODE: usage analysis of logger.csv (285 turns; ~32% of prompts free-ChatGPT-able but only 8% of usage; 8+ step turns = 61% of usage) → default lean-mode rules for every chat. Files touched: CLAUDE.md, handoff.md.
 - [Claude web session] 2026-12-13 14:16 — CHAT CLOSED (Closing Now): only change was the logger-off note; no scheduled tasks or reminders set. Next chat: confirm the logger is back on and note the time in CURRENT STATE.
 - [Claude web session] 2026-12-13 14:15 — LOGGER OFF NOTE: Joey switches the logger off in Tampermonkey during Duet work (14:14) so Duet chats don't enter the v0.8.0 batch. Files touched: handoff.md.
 - [Claude web session] 2026-12-13 14:15 — ETA SCORING FIX + CHAT CLOSED (Closing Now): eta/score.js grades stated ETAs against the turn after yes and reports a go-ahead CANDIDATE (not shipped); ETA tab card updated. Nothing lived only in the chat; no scheduled tasks. Files touched: eta/score.js, browser-calibration/eta-scorecard.json, index.html, handoff.md, handoff-archive.md.
