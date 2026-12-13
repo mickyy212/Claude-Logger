@@ -1,5 +1,5 @@
 {
- "made": "2026-12-13T06:26:18.083Z",
+ "made": "2026-12-13T06:34:26.383Z",
  "rows": 124,
  "alpha": 0.2,
  "tol": 0.05,
@@ -8,22 +8,22 @@
   {
    "model": "NEW (per kind)",
    "n": 124,
-   "in_range_pct": 77,
-   "avg_width": 2.53,
-   "interval_score": 7.35,
-   "avg_miss": 1.16,
+   "in_range_pct": 76,
+   "avg_width": 2.21,
+   "interval_score": 7.07,
+   "avg_miss": 1.17,
    "usage_above_range_pct": 32,
-   "heavy_in_range": "38/56"
+   "heavy_in_range": "37/56"
   },
   {
    "model": "OLD (shipped before)",
    "n": 124,
-   "in_range_pct": 33,
-   "avg_width": 0.48,
-   "interval_score": 9.68,
-   "avg_miss": 1.14,
-   "usage_above_range_pct": 61,
-   "heavy_in_range": "7/56"
+   "in_range_pct": 23,
+   "avg_width": 0.49,
+   "interval_score": 9.55,
+   "avg_miss": 1.13,
+   "usage_above_range_pct": 57,
+   "heavy_in_range": "6/56"
   },
   {
    "model": "LIVE (logger at send)",

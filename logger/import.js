@@ -22,7 +22,7 @@ const OLD = COLS.slice(0, 27);  // v0.1.0–0.1.2 turn files
 const MID = COLS.slice(0, 30);  // v0.1.3–0.1.11 turn files (no estimate columns)
 const EST = COLS.slice(0, 34);  // v0.2.0–0.3.2 turn files (no token columns)
 const TOK = COLS.slice(0, 38);  // v0.4.0 turn files (no live columns)
-const KINDS = new Set(['motion', 'build', 'artifact', 'web', 'code', 'repo_open', 'read', 'recall', 'short', 'followup']);
+const KINDS = new Set(['goahead', 'motion', 'build', 'artifact', 'web', 'code', 'repo_open', 'read', 'recall', 'short', 'followup']);
 const WCOLS = ['id', 'v', 'date', 'time', 'w_from', 'w_to', 'w_delta', 'five_used', 'turns', 'chats', 'mins',
   'five_per_w', 'other_usage', 'reset', 'eta_turns', 'eta_ok_n', 'eta_secs', 'eta_in_n'];
 const WOLD = WCOLS.slice(0, 14);  // weekly files before v0.7.0

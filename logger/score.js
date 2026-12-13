@@ -19,8 +19,11 @@ const TOL = 0.05;
 const med = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const q = (a, p) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.max(0, Math.round(p * (s.length - 1))))]; };
 
-// What kind of turn it is, from the keyword groups alone (no prompt text).
+// What kind of turn it is, from the keyword groups alone (no prompt text). v2 (2026-12-13): a 1–4 word reply after
+// a task in the same chat is a 'goahead' (logger/usage-model.js chatKinds), fitted as its own kind.
+const GO = require('./usage-model.js').chatKinds(rows);
 function kind(r) {
+  if ((GO.get(r) || {}).kind === 'goahead') return 'goahead';
   const v = new Set(r.verbs.split(' ').filter(Boolean)), first = r.turn === '1';
   if (v.has('build') || v.has('film')) return v.has('film') ? 'motion' : 'build';
   if (v.has('artifact')) return 'artifact';

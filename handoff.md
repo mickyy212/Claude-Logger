@@ -33,6 +33,7 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
   and (with Joey's OK) in StarSoverign2's coin mode paragraph on main/art/story-writer (AI_TOOLKIT/START_HERE.md) + handoff (handoff.md).
 
 ## CURRENT STATE
+- **01:40 13 Dec:** logger **v0.8.0** (model v2: short go-aheads priced as their plan) committed; Joey to install it. Next export: check goahead rows (est vs real) and whether the 7.5–12.6 jobs need a separate "big build" flag.
 - **At close 23:17:** Joey's plan: gather normal data for a good while (no coin talk). Next = his export → scoring.
   Previous close 23:07: logger **v0.7.3** on GitHub (gold 5-hour bar; v0.7.2 ETA cut fix). **v0.7.3 live in Joey's
   Tampermonkey 23:09 ET** (rows from then on are v0.7.3). Coin mode v3 = `enable coin mode`
@@ -170,6 +171,7 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
 
 ## CHANGELOG
 Newest first. Keep the last ~10 lines here; move older ones to the top of the CHANGELOG in handoff-archive.md.
+- [Claude web session] 2026-12-13 01:40 — LOGGER v0.8.0 / MODEL v2 (GO-AHEADS): 13 Dec game-dev export showed 1–4 word replies after a plan ("yes", "go") held 43% of usage, priced as follow-ups (~0.3, top ~1.4) but costing 2–12.6. usage-model.js: chatKinds/planOf/isGoAhead; a short go-ahead after a task turn takes the task's prior + own goahead rows, est_kind=goahead. score.js fits goahead as its own kind (NEW int.score 7.35→7.07); shipped-model replay 7.69→7.15. import.js accepts goahead. Site ?v= bumped. Joey: update the userscript in Tampermonkey. Files touched: logger/usage-model.js, logger/duet-logger.user.js, logger/score.js, logger/import.js, logger/README.md, index.html, browser-calibration/logger-fit.json, logger-scored.csv, scorecard.json, handoff.md.
 - [Claude web session] 2026-12-13 01:25 — EXPORT IMPORTED (first v0.7.3 batch): +64 turn rows (245 total, 28 chats), +56 weekly ticks (210). Scored: NEW per-kind 77% in range but int.score 7.35 vs median baseline 6.70 (no model beats it yet); token rate 22.87%/1M wtok, r=0.90; 5h→weekly 6.06. ETA: 44 trusted timings, logged ETA 55% in range, int.score 4.02 vs median baseline 3.13 (doesn't beat it yet). Files touched: browser-calibration/*.csv, *.json, handoff.md.
 - [Claude web session] 2026-12-12 23:35 — DOC FIX + CHAT CLOSED (Closing Now): logger/README.md "Import reminder" now gives the live thresholds (50 turns, or 10+ and 2 days; was the old 25 / 5+ and a day). No code change; nothing lived only in the chat; no scheduled tasks set. Files touched: logger/README.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 23:18 — CHAT CLOSED (Closing Now): nothing lived only in the chat; no scheduled tasks set. Files touched: handoff.md.
