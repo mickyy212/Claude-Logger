@@ -1,0 +1,76 @@
+{
+ "made": "2026-12-13T18:50:42.719Z",
+ "rows": 92,
+ "variants": {
+  "logged (what the box showed)": {
+   "n": 92,
+   "in_range_pct": 54,
+   "width": 1.42,
+   "interval_score": 7.1,
+   "tool_n": 74,
+   "tool_in_range_pct": 54,
+   "tool_score": 8.26,
+   "usage_above_range_pct": 34
+  },
+  "A  current live(), replayed": {
+   "n": 92,
+   "in_range_pct": 60,
+   "width": 1.6,
+   "interval_score": 7.13,
+   "tool_n": 74,
+   "tool_in_range_pct": 55,
+   "tool_score": 8.29,
+   "usage_above_range_pct": 34
+  },
+  "B  A + band-2 low end 0.1": {
+   "n": 92,
+   "in_range_pct": 60,
+   "width": 1.61,
+   "interval_score": 7.12,
+   "tool_n": 74,
+   "tool_in_range_pct": 55,
+   "tool_score": 8.28,
+   "usage_above_range_pct": 34
+  },
+  "C  B + 10th–90th pct on tool turns": {
+   "n": 92,
+   "in_range_pct": 76,
+   "width": 3.01,
+   "interval_score": 6.34,
+   "tool_n": 74,
+   "tool_in_range_pct": 76,
+   "tool_score": 7.31,
+   "usage_above_range_pct": 21
+  },
+  "D  C + own rows of same kind group": {
+   "n": 92,
+   "in_range_pct": 76,
+   "width": 2.66,
+   "interval_score": 5.55,
+   "tool_n": 74,
+   "tool_in_range_pct": 76,
+   "tool_score": 6.33,
+   "usage_above_range_pct": 18
+  },
+  "E  D + top ≥ send-time top": {
+   "n": 92,
+   "in_range_pct": 76,
+   "width": 2.68,
+   "interval_score": 5.57,
+   "tool_n": 74,
+   "tool_in_range_pct": 76,
+   "tool_score": 6.35,
+   "usage_above_range_pct": 18
+  },
+  "baseline: median (other chats)": {
+   "n": 92,
+   "in_range_pct": 89,
+   "width": 3.21,
+   "interval_score": 6.6,
+   "tool_n": 74,
+   "tool_in_range_pct": 86,
+   "tool_score": 7.41,
+   "usage_above_range_pct": 23
+  }
+ }
+}

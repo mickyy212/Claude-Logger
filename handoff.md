@@ -153,6 +153,7 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
   NEW 7.13); LIVE (during reply) 4 rows, 2.18 but too few. **Scorecard now on the site** (Accuracy tab).
 
 ## NEXT
+0000. **Live-estimate fix, tested offline only (logger FROZEN on v0.8.0 until ~50 trusted v0.8.0 rows, Joey 13 Dec 13:49).** `node logger/live-replay.js` replays UsageModel.live variants on logged rows (leave-one-chat-out). Best = D: 10th–90th percentile on tool turns (was 20th–80th, too narrow for the 80% interval score) + own rows of the same kind group (heavy = build/motion/artifact/code/goahead). 92 rows: int.score 5.55 vs current 7.13 vs median 6.60 (BEATS). But split by day: 13 Dec 5.79 vs median 7.72 (wins), 12 Dec 5.01 vs median 4.02 (loses). Designed on this data → confirm on the next export's new rows before putting it in v0.9.0. Band-2 low 0.1 alone changed nothing.
 000. **Opus vs Sonnet: TO BE TESTED** (open question, Joey 16:35). Same tasks on both models, logger rows tagged by model
    (the `model` column already records it); compare cost per task kind and per tool step. No model-choice rule until then.
 00. **DONE 16:20: other_usage fix = logger v0.6.3** (mock-tested). Next export: rows from v0.6.3 should carry
@@ -173,6 +174,7 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
 
 ## CHANGELOG
 Newest first. Keep the last ~10 lines here; move older ones to the top of the CHANGELOG in handoff-archive.md.
+- [Claude web session] 2026-12-13 14:00 — LIVE REPLAY TOOL: logger/live-replay.js + browser-calibration/live-replay.json; variant D beats the median baseline overall (5.55 vs 6.60) but not on 12 Dec rows; no logger change (freeze). Files touched: logger/live-replay.js, browser-calibration/live-replay.json, handoff.md.
 - [Claude web session] 2026-12-13 13:50 — EXPORT IMPORTED (first v0.8.0 batch) + SITE INSIGHTS PANEL: logger/weekly CSVs imported, score/tokens/eta/batches run; index.html Findings tab gets a hand-written "Latest export: insights" panel. Files touched: browser-calibration/*, index.html, handoff.md.
 - [Claude web session] 2026-12-13 01:38 — CHAT CLOSED (Closing Now): v0.8.0 live in Joey's Tampermonkey 01:37; new standing rule "logger update = link only"; nothing else lived only in the chat; no scheduled tasks. Files touched: handoff.md.
 - [Claude web session] 2026-12-13 01:40 — LOGGER v0.8.0 / MODEL v2 (GO-AHEADS): 13 Dec game-dev export showed 1–4 word replies after a plan ("yes", "go") held 43% of usage, priced as follow-ups (~0.3, top ~1.4) but costing 2–12.6. usage-model.js: chatKinds/planOf/isGoAhead; a short go-ahead after a task turn takes the task's prior + own goahead rows, est_kind=goahead. score.js fits goahead as its own kind (NEW int.score 7.35→7.07); shipped-model replay 7.69→7.15. import.js accepts goahead. Site ?v= bumped. Joey: update the userscript in Tampermonkey. Files touched: logger/usage-model.js, logger/duet-logger.user.js, logger/score.js, logger/import.js, logger/README.md, index.html, browser-calibration/logger-fit.json, logger-scored.csv, scorecard.json, handoff.md.
