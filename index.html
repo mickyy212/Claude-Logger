@@ -126,6 +126,13 @@ footer{margin-top:80px;padding-top:20px;border-top:1px solid var(--rule);font-si
   <div class="panel"><div class="n" style="color:#ffd36e">3</div><h3>Coins per week</h3><p>0.1% per coin means a Claude Pro week buys 1,000 coins. Measured again every Monday, the same action shows whether a week still buys 1,000, or more, or fewer.</p></div>
  </div>
  <div class="note">Why it matters: usage limits are shown as percentages, so you can't easily tell if the size of the allowance itself changes. If the same coin later reads 0.11% instead of 0.10%, a full week would buy about 910 coins instead of 1,000: the week would hold about 10% less work, even though the meter still goes up to 100%. The coin makes that visible.</div>
+ <div class="panel" id="mintdyn" style="margin-top:16px"><div class="ph"><h3>Mint coin vs Dynamic coin</h3><span class="small dim" id="mdkey">Claude Pro · Opus 5.5 · action coin-v1</span></div>
+  <div class="grid2" style="margin-top:6px">
+   <div style="border-left:3px solid #ffd36e;padding-left:14px"><div class="small" style="color:#ffd36e;font-weight:600;letter-spacing:.04em">MINT COIN · fixed</div><div id="mval" style="font:400 34px/1.2 var(--serif);color:#ffd36e">–</div><div class="small dim" id="mnote">The average of the first 4 Monday measurements. Once set it never changes: it is the unit tasks are priced in.</div></div>
+   <div style="border-left:3px solid var(--sig);padding-left:14px"><div class="small" style="color:var(--sig);font-weight:600;letter-spacing:.04em">DYNAMIC COIN · this week</div><div id="dval" style="font:400 34px/1.2 var(--serif);color:var(--sig)">–</div><div class="small dim" id="dnote">The latest Monday measurement, plus a 4-week rolling average that smooths out one noisy week.</div></div>
+  </div>
+  <p id="mdverdict" style="margin:14px 0 0;font-weight:600">–</p>
+  <p class="small dim" style="margin:8px 0 0"><b style="color:#ffd36e">How to read it.</b> A task's size is counted in mint coins, so the same task stays the same size week after week (say, 20 mint coins). The dynamic coin says what one coin costs out of this week's limit. If it costs 50% more than at mint, the week holds 1 ÷ 1.5 ≈ 67% as many coins: the task is still 20 coins, but your week buys about a third less work. Half the work would take a coin that costs twice as much. A change only counts once it is bigger than about twice the two measurements' combined error; below that it shows as within noise. A new plan, model or standard action starts a new coin with its own mint.</p></div>
  <div class="panel" style="margin-top:16px"><div class="ph"><h3>Coin value over time</h3><span class="small dim" id="cplan">Claude Pro · Opus 5.5</span></div><div id="chist"><div class="empty">No measurements yet. Each one will appear here with its date, plan and model.</div></div></div>
 </section>
 </div>
@@ -355,6 +362,28 @@ fetch('coin/coin.csv?t=' + Date.now()).then(r => r.ok ? r.text() : '').then(t =>
   const chg = r => { const i = C.indexOf(r); if (!i) return '–'; const d = (cpw(r) / cpw(C[i - 1]) - 1) * 100; return (d >= 0 ? '+' : '') + d.toFixed(1) + '%'; };
   const ci = C.slice(0, 4), base = ci.reduce((a, r) => a + (+r.coins_per_week || 100 / +r.coin_pct), 0) / ci.length;
   $('cnote').textContent = `Measured ${last.date} on ${last.plan} · ${last.model}, ${last.repeats} repeats of the standard action${last.err_pct ? `, ±${last.err_pct}% (1 SD)` : ''}. ` + (C.length < 4 ? `Baseline: the average of the first 4 weekly measurements (${C.length} of 4 so far).` : `Baseline (first 4 weeks): ${base.toFixed(0)} coins per week; latest is ${((cpw(last) / base - 1) * 100).toFixed(1)}% vs baseline.`);
+  // Mint vs Dynamic (Joey 13 Dec): mint = mean of the first 4 runs for this plan+model+action (fixed forever);
+  // dynamic = latest run, plus a 4-week rolling mean. Values in coins per week; % of week per coin = 100 / that.
+  { const key = r => [r.plan, r.model, r.action].join('|'), K = C.filter(r => key(r) === key(last)), m4 = K.slice(0, 4), roll = K.slice(-4);
+    const avg = a => a.reduce((s, r) => s + cpw(r), 0) / a.length, err = a => Math.sqrt(a.reduce((s, r) => s + (+r.err_pct || 8) ** 2, 0)) / a.length;
+    const pw = v => (100 / v).toFixed(3) + '% of a week';
+    $('mdkey').textContent = `${last.plan} · ${last.model} · action ${last.action}`;
+    const dyn = cpw(last), rl = avg(roll);
+    $('dval').textContent = `${dyn.toFixed(0)} coins / week`;
+    $('dnote').textContent = `Latest ${last.date}: ${pw(dyn)} per coin, ±${last.err_pct || '?'}%. 4-week rolling: ${rl.toFixed(0)} coins / week (${roll.length} run${roll.length > 1 ? 's' : ''}).`;
+    if (m4.length < 4) {
+      $('mval').textContent = `pending · ${m4.length} of 4`;
+      $('mnote').textContent = `Set from the first 4 Monday measurements, then fixed for good. Running average so far: ${avg(m4).toFixed(0)} coins / week (${pw(avg(m4))} per coin), ±${err(m4).toFixed(1)}%.`;
+      $('mdverdict').textContent = 'No comparison yet: the mint is set after the 4th Monday.'; $('mdverdict').style.color = 'var(--dim)';
+    } else {
+      const mint = avg(m4), em = err(m4), d = (dyn / mint - 1) * 100, lim = 2 * Math.sqrt(em ** 2 + (+last.err_pct || 8) ** 2);
+      $('mval').textContent = `${mint.toFixed(0)} coins / week`;
+      $('mnote').textContent = `Minted from ${m4[0].date} to ${m4[3].date}: ${pw(mint)} per coin, ±${em.toFixed(1)}%. Fixed from now on.`;
+      const real = Math.abs(d) > lim;
+      $('mdverdict').textContent = `This week holds ${(dyn / mint * 100).toFixed(0)}% of the mint week's work (${d >= 0 ? '+' : ''}${d.toFixed(1)}%): ` + (real ? (d < 0 ? 'the weekly allowance has shrunk.' : 'the weekly allowance has grown.') : `within noise (needs over ±${lim.toFixed(0)}%).`);
+      $('mdverdict').style.color = real ? (d < 0 ? 'var(--miss)' : 'var(--hit)') : 'var(--dim)';
+    }
+  }
   // weekly schedule: one measurement per week, due every Monday
   const day = s => new Date(s + 'T12:00:00'), now = new Date(), mon = d => { const x = new Date(d); x.setDate(x.getDate() - (x.getDay() + 6) % 7); x.setHours(0, 0, 0, 0); return x; };
   const thisWeek = mon(now), lastWeek = mon(day(last.date)), next = new Date(thisWeek); next.setDate(next.getDate() + 7);

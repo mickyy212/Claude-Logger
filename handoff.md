@@ -174,6 +174,7 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
 
 ## CHANGELOG
 Newest first. Keep the last ~10 lines here; move older ones to the top of the CHANGELOG in handoff-archive.md.
+- [Claude web session] 2026-12-13 14:05 — COIN MINT vs DYNAMIC (Joey 13:59): coin tab gets a "Mint coin vs Dynamic coin" panel (mint gold = mean of first 4 Mondays per plan+model+action, fixed; dynamic cyan = latest + 4-week rolling; verdict only past 2 × combined error). Rule written in coin/TEST.md. Logic tested in node on fake rows; page not opened in a browser. Files touched: index.html, coin/TEST.md, handoff.md.
 - [Claude web session] 2026-12-13 14:00 — LIVE REPLAY TOOL: logger/live-replay.js + browser-calibration/live-replay.json; variant D beats the median baseline overall (5.55 vs 6.60) but not on 12 Dec rows; no logger change (freeze). Files touched: logger/live-replay.js, browser-calibration/live-replay.json, handoff.md.
 - [Claude web session] 2026-12-13 13:50 — EXPORT IMPORTED (first v0.8.0 batch) + SITE INSIGHTS PANEL: logger/weekly CSVs imported, score/tokens/eta/batches run; index.html Findings tab gets a hand-written "Latest export: insights" panel. Files touched: browser-calibration/*, index.html, handoff.md.
 - [Claude web session] 2026-12-13 01:38 — CHAT CLOSED (Closing Now): v0.8.0 live in Joey's Tampermonkey 01:37; new standing rule "logger update = link only"; nothing else lived only in the chat; no scheduled tasks. Files touched: handoff.md.
