@@ -20,6 +20,7 @@ Data (217 clean logger turns, 13 Dec): cost tracks **tool steps** (~0.17% of the
 - **No browser** when the repo, a script or an API can do the step. Browser steps (screenshots, clicks) are the most step-hungry.
 - **No exploration**: no listing folders, `git log` surveys or repo-wide greps unless the task needs them; ask Joey one question instead of searching broadly.
 - **Short replies**: say what changed in a few lines; no recaps of steps.
+**Lean mode never cuts needed context:** always read the code you are about to change and what it calls; if unsure whether a file matters, read it. Suggest `lean mode off` for bug hunts across files, first work in an unfamiliar part of the repo, and changes to the logger, scoring or model code.
 If a task will clearly need 16+ steps (~3%+ of the 5-hour limit), say so in one line before starting. `lean mode off` turns these defaults off for that chat.
 
 ## At the start of a session
