@@ -31,8 +31,8 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
   `node browser-calibration/batches.js` → commit batches.json → push both branches.
 
 ## CURRENT STATE
-- **At close 23:07:** logger **v0.7.3** on GitHub (gold 5-hour bar; v0.7.2 ETA cut fix). Joey updated to v0.7.2 at 16:30;
-  v0.7.3 arrives by Tampermonkey's daily update (or click Update on the raw link). Coin mode v3 = `enable coin mode`
+- **At close 23:07:** logger **v0.7.3** on GitHub (gold 5-hour bar; v0.7.2 ETA cut fix). **v0.7.3 live in Joey's
+  Tampermonkey 23:09 ET** (rows from then on are v0.7.3). Coin mode v3 = `enable coin mode`
   (silent unless 5%+ / 5+ min; warnings at 10% / 30 min). Star Sovereign now uses it (all 4 branches updated 16:50).
   No scheduled tasks or reminders were set in this chat. Next export: first real test of ETA (need ~20 clean timings).
 - **Export 16:26 (first v0.7.1 rows, 2):** ETA columns arrive and import fine; weekly eta_* filled. Both rows untrusted for
@@ -167,6 +167,7 @@ rules and every past measurement are in `handoff-archive.md`; open it only for a
 
 ## CHANGELOG
 Newest first. Keep the last ~10 lines here; move older ones to the top of the CHANGELOG in handoff-archive.md.
+- [Claude web session, account B] 2026-12-12 23:09 — LOGGER v0.7.3 LIVE in Joey's Tampermonkey (confirmed by Joey). Coin mode enabled for this chat. Files touched: handoff.md.
 - [Claude web session, account B] 2026-12-12 23:10 — CHAT CLOSED (Closing Now): CURRENT STATE refreshed for the next chat; nothing lived only in the chat. Files touched: handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 16:50 — COIN MODE AS LIGHT ADD-ON: `enable coin mode` = coins + ETA, zero tool calls at enable; STAR-SOVEREIGN-REF.md rewritten (ETA mode, Opus rating, Opus-vs-Sonnet retired); same rule copied into StarSoverign2 (main, art, story-writer AI_TOOLKIT + handoff branch). Opus vs Sonnet → NEXT 000, to be tested. Files touched: CLAUDE.md, coin/COIN-MODE.md, STAR-SOVEREIGN-REF.md, README.md, handoff.md, handoff-archive.md.
 - [Claude web session, account B] 2026-12-12 16:40 — LOGGER v0.7.3 + COIN MODE v3 (+ ETA line only for 5+ min tasks): gold 5-hour usage bar beside the coin headline (display only, red at 90%+); coin mode shows nothing in chat unless big (5%+ of 5h, or range top 10%+). Files touched: logger/duet-logger.user.js, logger/README.md, coin/COIN-MODE.md, CLAUDE.md, README.md, TAKEOVER.md, handoff.md, handoff-archive.md.
