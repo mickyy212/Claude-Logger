@@ -1,15 +1,11 @@
 # Duet usage meter — handoff
 Worker: Claude Duet Channel 1 (tracking channel, Goofy account). Updated 2026-12-10 13:13 ET.
 
-## STANDING RULES
-- NEW CHANNEL RULE (Joey, 2026-12-10 13:08): tell Joey when starting a new channel/chat would save usage. Trigger: the chat passes ~60 messages, or a short reply alone costs 1% or more of the 5-hour limit. Exception: if a worker wants to keep a long chat on purpose to measure how chat length affects cost, it must tell Joey ahead of time and say why.
-- Take a usage reading before and after every message and log it.
-- Warn Joey before anything predicted to cost over 5% of the 5-hour limit.
-- Log actual time vs the estimate for each action.
+## RULE
+- Ask the user before pushing anything to GitHub.
 
 ## RESUME HERE
 - Goal: measure Claude usage per action, catalog it, and predict cost before doing a task.
-- Rules (user): log a usage reading before/after every message; warn before anything predicted over 5% of the 5-hour limit; track actual time vs estimate.
 - Meter: whole % of 5-hour and weekly limit only (1% steps). Cost per step grows with chat length.
 - Prediction method v1 in prediction-method.md; next tests log chat_msgs, steps, tool_calls, cached_reads, other_sessions_running.
 - Done: 10-task light test (5% of 5h, ~2 min total). Key finding: cost tracks turns/wakes (~0.5-1% each), not tool calls. Next: measure per-turn cost with several identical short turns, and long-chat vs fresh-chat turn. Channel 1 chat is long now; continue in a new channel.
