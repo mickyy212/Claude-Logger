@@ -1,39 +1,9 @@
 # Duet usage meter — handoff (one page)
-Updated 2026-12-12 23:18 ET (account B). Chat closed 23:17 (Closing Now). **New account taking over? Read TAKEOVER.md first.** Keep this file to about one page: every session reads it first. Full history, old
+Updated 2026-12-12 23:18 ET (account B). Chat closed 23:17 (Closing Now). **New account taking over? Read TAKEOVER.md first.** Full history, old
 rules and every past measurement are in `handoff-archive.md`; open it only for a specific detail.
 
-## STANDING RULES
-- **Logger update = link only** (Joey, 2026-12-13 01:37): when the userscript changes, give just the install link, nothing else: https://raw.githubusercontent.com/mickyy212/Claude-Logger/main/logger/duet-logger.user.js
-- **"Closing Now"** (Joey, 2026-12-12 14:42): push all new relevant data and changes to both branches (permission granted), update handoff.md CURRENT STATE / NEXT / CHANGELOG so the next chat can resume from the repo alone, move anything this chat set up that lives only in the chat (reminders, scheduled check-ins) into a standalone scheduled task or into handoff.md, then give Joey the prompt for the next chat. Assume the chat will be deleted and can't be referenced later.
-- **Short start replies** (Joey, 2026-12-12 15:12): the first reply in a new chat ("Recall repo USAGE") is short:
-  a few lines each for where things stand, what's next, what's needed from Joey. No long recaps.
-- **Push permission granted** (Joey, 2026-12-11 14:34): push without asking or showing the diff. Push to both
-  `claude/project-thread-w7kn1k` and `main`, identical. The repo is public: never commit `data/`, `state/`,
-  prompt text, usernames or emails.
-- **Lean mode is the default** (Joey, 2026-12-13 14:26): read only named files, push once at the end, no check-through on
-  low-risk edits, batch edits, no browser when a script/API works. Tool steps drive cost (~0.17% each); see CLAUDE.md "Lean mode".
-- **Warn and wait** before anything predicted to cost over 10% of the 5-hour limit.
-- **New chat** when a chat passes ~60 messages or a short reply costs 1%+. Before switching, update CURRENT
-  STATE below, push, then tell Joey it's safe to /clear.
-- **Measuring is the logger's job.** The Tampermonkey logger records every claude.ai turn at zero usage.
-  Claude takes no usage readings itself unless a test needs them.
-- **Tracker mode is RETIRED** (2026-12-12, Maude review fix 8): it cost two readings per turn and the logger
-  now does the same job for free. If Joey says "Tracker On", remind him of this and ask before doing it.
-- **Test chats** opened for a measurement are renamed `delete` after their after-reading; never rename Joey's
-  real chats.
-- **Coin weekly rule**: the Claude Coin test runs every Monday (scheduled task, Mondays 14:23 ET, Claude in
-  Chrome on Joey's computer). If it fails, tell Joey and redo it that week. See coin/TEST.md.
-- **Star Sovereign workers** (Goofy, Alex): their ETA mode, Opus 1–5 rating and Opus-vs-Sonnet rules are RETIRED (Joey
-  16:35); `enable coin mode` (STAR-SOVEREIGN-REF.md, copied into their repo) replaces them. Their work always needs Joey's permission.
-- **Claude Coin is the main feature** (Joey, 2026-12-12 15:53). `Claude Coin enable` → **v3 (Joey 16:30): no coin line in
-  chat for normal replies** (the Usage box shows coins + a gold 5-hour bar); only big tasks (5%+ of the 5-hour limit ≈ 8.4
-  coins, or range top over 10% of 5h) get the full estimate + typed `Continue? yes / no`. Exports every 2–3 days.
-  **ETA likewise (Joey 16:32):** only when a task is expected to take 5+ min, add `ETA ~N min (range a–b min)` + typed yes/no; 30+ min → also a `⚠ Long task` warning line.
-  `Claude Coin disable` stops it. See coin/COIN-MODE.md.
-- **Per export**: `node logger/import.js <csv>` → `node logger/score.js` → `node logger/tokens.js` → `node eta/score.js` → commit →
-  `node browser-calibration/batches.js` → commit batches.json → push both branches.
-  Then check the rough coin sizes in STAR-SOVEREIGN-REF.md against the new data; if any shifts 20%+, update it here
-  and (with Joey's OK) in StarSoverign2's coin mode paragraph on main/art/story-writer (AI_TOOLKIT/START_HERE.md) + handoff (handoff.md).
+## RULE
+- Ask the user before pushing anything to GitHub.
 
 ## CURRENT STATE
 - **At close 14:31 13 Dec (lean-mode chat):** usage analysis of logger.csv (285 turns): ~32% of prompts were light enough for free ChatGPT but only 8% of usage; cost tracks tool steps (~0.17%/step), 8+ step turns = 61% of usage, context barely matters below ~150k. **Lean mode** is now default here (CLAUDE.md) and in StarSoverign2 `AI_TOOLKIT/START_HERE.md` on main/art/story-writer (Joey OK'd the push); there it tells Joey `Lean mode: suggest OFF ... yes / no` before cross-file bug hunts, unread game areas, stats/odds/timers/save keys, big refactors. Logger still OFF for Duet work. No scheduled tasks or reminders set.

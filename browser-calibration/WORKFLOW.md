@@ -37,7 +37,7 @@ Then, for every piece:
 Map Joey's words to one command, run it, and reply with its output only (one or two lines). No prediction call, no extra reads.
 - `start <id>` → `node browser-calibration/run.js start <id>`
 - `mid` → `node browser-calibration/run.js mid`
-- `done <id> [model]` → `node browser-calibration/run.js done <id> [model]` (add `--other` if Joey says something else was used)
+- `done <id> [model]` → `node browser-calibration/run.js done <id> [model] --no-push`, then ask before pushing (add `--other` if Joey says something else was used)
 
 The script reads the meter from `/api/data`, refuses a start within 15 min of a 5h reset, subtracts Claude Code's own usage, appends `results.csv`, rewrites the STATUS block and `NEXT.md`, and pushes `WORKFLOW.md`, `NEXT.md` and `results.csv` to main and claude/project-thread-w7kn1k (Joey pre-approved these). The run state is kept in `%USERPROFILE%\duet-meter\state\browser-run.json`. `--dry` shows the row without writing anything.
 
@@ -91,7 +91,7 @@ Found 2026-12-11: claude.ai's usage data has a **precise 5h figure to 0.1%** (`f
 ## TRACKER MODE (2026-12-11): log every prompt of a real chat
 Joey says **"Tracker On"** in a Claude session that has Claude in Chrome; "Tracker Off" ends it. Read-only: nothing is sent to other chats, the chat just measures its own turns.
 - **Each turn, first action:** one Chrome batch = `navigate` to the usage page + `find` "five_hour utilization_precise". Nothing else goes in that batch. The gap since the last reading = the previous turn's whole cost (its steps + this one reading step; the reading's own step lands in the next gap, so each gap carries about one reading step).
-- **HARD RULE: while Tracker is on, EVERY turn: (1) FIRST action, before anything else that uses usage = 'before' reading; (2) address the prompt; (3) LAST action = 'after' reading; (4) end the reply with a small box `P <predicted %> · A <actual %>` (A = after − before for this turn). No exceptions, also for one-line replies.**
+- **While Tracker is on (retired mode), EVERY turn: (1) FIRST action, before anything else that uses usage = 'before' reading; (2) address the prompt; (3) LAST action = 'after' reading; (4) end the reply with a small box `P <predicted %> · A <actual %>` (A = after − before for this turn). No exceptions, also for one-line replies.**
 - **Predict:** `tracker.js turn <pct> --prompt "<Joey's message>"` closes the previous turn and logs browserFromPrompt's guess for the new one (as a follow-up in a long chat). The prompt text is only used for the guess, never stored.
 - **Describe the closed turn** with `--prev "tools=N;secs=S;ctx=K;note=..."` (ctx = rough chat context in k tokens, the main thing being measured).
 - **Keep the overhead down:** the log call is a step too, so fold it into a Bash call the turn makes anyway, or keep the readings in mind and log up to 5 turns at once with `tracker.js batch '[{"pct":..,"prompt":"..","prev":".."}, ...]'`. Push at least every ~10 turns, at a switch and at Tracker Off.
@@ -101,7 +101,6 @@ Joey says **"Tracker On"** in a Claude session that has Claude in Chrome; "Track
 - **Use:** `tracker.js stats` gives counts, in-range rate, MAE, means by predicted type and by context band; fit cost vs ctx_k from tracker.csv after a few sessions.
 
 ## Test chats
-- TEST CHAT RENAME RULE (Joey, 2026-12-12 00:01): any new claude.ai chat opened as part of a test or measurement is renamed to `delete` once the test is done and its after-reading is taken (never before, so the rename can't land inside a measured gap). Joey removes those chats later as spam. Real chats Joey uses are never renamed. Rename from the chat's title menu (or the chat list's ⋯ → Rename) in the same browser batch as the last step, after the final usage reading.
 
 ## Worker notes
 (One line each: anything that would improve the measurement.)

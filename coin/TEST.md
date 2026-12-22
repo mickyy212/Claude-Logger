@@ -33,7 +33,7 @@ Coin test v1. Use no tools and make no artifacts. Write the whole numbers from 1
 1. Each file into its own temp folder; `node logger/import.js <file>` for each (stop if it refuses).
 2. `node coin/record.js <run>` and quote its output. It refuses if a coin row was cut short, crossed a 5-hour reset, saw other usage, wasn't a new chat, or the model changed. Then say what went wrong in one line and that the batch must be redone.
 3. `node logger/score.js` then `node browser-calibration/batches.js` (fetch full history first: `git fetch --depth=1000 origin claude/project-thread-w7kn1k`).
-4. Commit and push to `claude/project-thread-w7kn1k` and `main` (permission granted by the owner), with a changelog line in `handoff.md`. The site's Claude Coin tab shows the new value on its own.
+4. Commit, ask the user, then push to `claude/project-thread-w7kn1k` and `main`, with a changelog line in `handoff.md`. The site's Claude Coin tab shows the new value on its own.
 
 ## Driven mode (Claude in Chrome does the batch; the Monday scheduled task uses this)
 - Readings: `claude.ai/api/organizations/<uuid>/usage` → `five_hour.utilization_precise` (5h) and `seven_day.utilization_precise` (weekly; the Usage box `W x%` shows the same). Never commit the uuid.

@@ -21,15 +21,8 @@ A side project, the **Claude Coin**, measures each Monday how much work a Claude
 ## 3. How Joey talks to you
 - "Recall repo USAGE" = open this repo and resume from handoff.md. "Recall Duet Coin Test" = follow coin/TEST.md only.
   "Recall Duet Script Logger Install" = follow logger/INSTALL.md only (for anyone, never copies Joey's data).
-- **"Closing Now"** = push all new relevant data, update handoff.md, move any chat-only reminder into a scheduled
-  task, and give him the next-chat prompt. He deletes the chat after, so nothing may live only in it.
-- He says **"go on recommended"** to mean: do the next step you proposed. Say plainly what you recommend.
-- He likes plain English, short sections, honest numbers (say when a result is weak), and pushes done for him.
-- **Push permission is granted**: commit and push without asking (CLAUDE.md). Repo is public: never commit prompt
-  text, the claude.ai org uuid, usernames, emails, `data/` or `state/`.
-- **Don't change logged data** (logger.csv, logger-weekly.csv, coin/runs.csv rows) unless clearly wise; change how
-  it is filtered or shown instead (Joey, 2026-12-12 14:17).
-- Warn and wait before anything predicted over 10% of the 5-hour limit. Suggest a new chat past ~60 messages.
+- He says **"go on recommended"** to mean: do the next step you proposed.
+- Ask him before pushing anything to GitHub.
 
 ## 4. IMPORTANT: a new account changes the measurements
 Every usage reading is for **whichever claude.ai account is signed in in that Chrome**. If Joey now uses a
